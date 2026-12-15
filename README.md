@@ -4,7 +4,7 @@ Homi is a privacy-conscious, local-first household operating system for remember
 
 ## Current status
 
-Current source candidate: **`0.11.0+15`**.
+Tracked source at the 15 December 2026 planning baseline: **`0.13.4+22`** (see [Build 22 release contract](documentation/releases/0.13.4.md)). Production/Play status must be independently reverified. Older architectural statements below are historical context.
 
 Homi now includes the approved branded Flutter shell, local-first Tasks/Routines/Supplies/Home records, optional Firebase identity, trusted-person connections, consent-based live location, arrival check-ins, notifications, emergency-region shortcuts, Google Maps/Places integration and the first canonical shared-Household identity/membership layer.
 
@@ -32,6 +32,8 @@ Homi surfaces what needs attention when it becomes relevant: household routines,
 The deleted Google Cloud project `homi-508000` is not used by Homi and must never be reused.
 
 ## Current architecture and handoff
+
+**December 2026 expansion:** [Household Operating System product and engineering specification](documentation/HOUSEHOLD_OS_EXPANSION_2026-12.md). Planning only; see the updated next-chat handoff for the first implementation step.
 
 Start with:
 

@@ -3,10 +3,12 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const EXPECTED_POLICY_TEST_COUNT = 17;
+const EXPECTED_POLICY_TEST_COUNT = 22;
 const TEST_FILES = [
   "household_task_policy.test.js",
   "billing_policy.test.js",
+  "assistant_policy.test.js",
+  "calendar_sync.test.js",
 ];
 
 let declared = 0;

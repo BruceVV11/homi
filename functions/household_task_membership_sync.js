@@ -37,6 +37,8 @@ exports.onHouseholdTaskMembershipChanged = onDocumentUpdated(
 
       const householdId = event.params.householdId;
       try {
+        await require("./limited_access").clearFormerGrants(db, householdId,
+            previousMembers.filter((uid) => !nextMembers.includes(uid)));
         const tasks = await db.collection("households")
             .doc(householdId)
             .collection("sharedTasks")

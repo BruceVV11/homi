@@ -32,7 +32,7 @@ exports.onHomiHouseholdDeletedDataCleanup = onDocumentDeleted(
         const [dataRemoved, tasksRemoved] = await Promise.all([
           deleteQueryInBatches(householdData),
           deleteQueryInBatches(householdTasks),
-          ...["tools","toolOperations","toolLimits"].map(name =>
+          ...["tools", "toolOperations", "toolLimits", "restricted"].map((name) =>
             deleteQueryInBatches(householdRef.collection(name))),
         ]);
         logger.info("Deleted Homi Household shared data", {

@@ -1,0 +1,15 @@
+name: homi_capture
+description: Android capture, text sharing and local recognition for Homi.
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: '>=3.11.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: za.co.theconceptlab.homi.capture
+        pluginClass: CapturePlugin

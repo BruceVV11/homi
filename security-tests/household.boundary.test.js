@@ -334,3 +334,33 @@ test("Household data requires both membership pointer and current member list", 
   const bob = env.authenticatedContext("bob").firestore();
   await assertFails(getDocs(collection(bob, "households/home1/data")));
 });
+
+test("tools require verified canonical membership, revoke immediately and reject client writes", async () => {
+  await seedHousehold();
+  const path = "households/home1/tools/list";
+  await seed(path, {title: "Weekly"});
+  const alice = env.authenticatedContext("alice", {email_verified: true}).firestore();
+  await assertSucceeds(getDocs(collection(alice,"households/home1/tools")));
+  await assertSucceeds(getDoc(doc(alice,path)));
+  await assertFails(setDoc(doc(alice,path+"2"),{author:"bob"}));
+  await assertFails(updateDoc(doc(alice,path),{revision:1,fields:{}}));
+  await assertFails(deleteDoc(doc(alice,path)));
+  await assertFails(getDocs(collection(env.unauthenticatedContext().firestore(),"households/home1/tools")));
+  await assertFails(getDoc(doc(env.authenticatedContext("bob").firestore(),path)));
+  await assertFails(getDoc(doc(env.authenticatedContext("eve",{email_verified:true}).firestore(),path)));
+  await removeSeed("householdMemberships/alice");
+  await assertFails(getDoc(doc(alice,path)));
+  await assertFails(getDocs(collection(alice,"households/home1/tools")));
+});
+
+test("tools reject orphaned scopes and server-only receipts, limits, usage and grants", async () => {
+  await seedHousehold();
+  const bob=env.authenticatedContext("bob",{email_verified:true}).firestore();
+  for(const path of ["households/home1/toolOperations/op","households/home1/toolLimits/a","aiUsage/a","households/home1/restricted/bill"]) {
+    await seed(path,{schema:1});
+    await assertFails(getDoc(doc(bob,path)));
+    await assertFails(setDoc(doc(bob,path),{schema:2}));
+  }
+  await removeSeed("households/home1");
+  await assertFails(getDocs(collection(bob,"households/home1/tools")));
+});

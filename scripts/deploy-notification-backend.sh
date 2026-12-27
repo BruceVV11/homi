@@ -13,7 +13,7 @@ REPLACEMENT_TASK_UPDATED_FUNCTION="onHouseholdSharedTaskUpdated"
 BILLING_RT_TOPIC="homi-google-play-rtdn"
 PLAY_NOTIFICATION_PUBLISHER="google-play-developer-notifications@system.gserviceaccount.com"
 FUNCTION_BATCH_SIZE=5
-EXPECTED_FUNCTION_COUNT=43
+EXPECTED_FUNCTION_COUNT=44
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FUNCTIONS_DIR="${REPO_ROOT}/functions"

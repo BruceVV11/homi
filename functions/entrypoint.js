@@ -53,6 +53,7 @@ module.exports = {
   // canonical Household now defines who can create/read/change them.
   ...sharedTasksCanonical,
   ...householdDataCleanup,
+  changeHouseholdTools: require("./household_tools").changeHouseholdTools,
   ...householdTaskMembershipSync,
   // Root shared-task triggers are retired only after these nested replacements
   // are deployed and proven ACTIVE.

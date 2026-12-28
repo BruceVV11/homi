@@ -1,18 +1,114 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:homi/src/domain/homi_household.dart';
 import 'package:homi/src/domain/household_book.dart';
 import 'package:homi/src/domain/provisions.dart';
 import 'package:homi/src/domain/supply_item.dart';
 import 'package:homi/src/services/household_book_store.dart';
+import 'package:homi/src/services/household_cloud.dart';
 import 'package:homi/src/state/homi_app_controller.dart';
 import 'package:homi/src/state/household_book_controller.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _InterruptedHousehold extends HouseholdCloud {
+  _InterruptedHousehold(String id) : super('owner', () {}) {
+    home = HomiHousehold(
+      id: id,
+      name: 'Test',
+      ownerUid: 'owner',
+      memberUids: const ['owner'],
+      pendingInviteUids: const [],
+      memberLimit: 2,
+    );
+    active = true;
+  }
+
+  final requests = <Fields>[];
+  bool dropReply = false;
+
+  @override
+  Future<void> send(
+    String action,
+    Entry target, [
+    Fields args = const {},
+  ]) async {
+    requests.add({
+      'action': action,
+      'id': target.id,
+      'revision': target.revision,
+      'args': args,
+    });
+    if (dropReply) throw const SocketException('Lost connection');
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
+  for (final conflict in [false, true]) {
+    test('retry after a lost meal reply preserves the original intent '
+        '(concurrent local edit: $conflict)', () async {
+      final app = HomiAppController();
+      final book = BookController(app);
+      final db = await BookStore.open(
+        'owner',
+        path: inMemoryDatabasePath,
+        factory: databaseFactoryFfi,
+      );
+      addTearDown(() async {
+        book.dispose();
+        app.dispose();
+        await db.db.close();
+      });
+      await book.connect('owner', storage: db);
+      final first = _InterruptedHousehold('home')..dropReply = true;
+      book.cloud = first;
+      final meal = Entry(Section.meal, 'Dinner');
+      await book.save(meal);
+      final original = book.get(meal.id)!;
+      await expectLater(
+        book.finishTogether(
+          'consume',
+          Entry(Section.meal, 'Dinner', id: meal.id),
+          {
+            'lots': [
+              {'id': 'milk', 'revision': 3, 'amount': 500},
+            ],
+          },
+          [
+            original.change({'done': true}),
+          ],
+          'cook-${meal.id}',
+        ),
+        throwsA(isA<SocketException>()),
+      );
+      expect(book.get(meal.id)!.flag('done'), isFalse);
+      await book.connect('owner', storage: db);
+      final pending = book.pending.single;
+      final other = _InterruptedHousehold('other');
+      book.cloud = other;
+      await expectLater(book.retry(pending), throwsFormatException);
+      expect(other.requests, isEmpty);
+      other.dispose();
+      final home = _InterruptedHousehold('home');
+      book.cloud = home;
+      if (conflict) {
+        await book.save(book.get(meal.id)!.change({'servings': 4}));
+        await expectLater(book.retry(pending), throwsFormatException);
+        expect(book.pending.single.id, pending.id);
+        expect(book.get(meal.id)!.number('servings'), 4);
+        expect(book.get(meal.id)!.flag('done'), isFalse);
+      } else {
+        expect(await book.retry(pending), isTrue);
+        await expectLater(book.retry(pending), throwsFormatException);
+        expect(book.pending, isEmpty);
+        expect(book.get(meal.id)!.flag('done'), isTrue);
+      }
+      expect(home.requests.single, first.requests.single);
+    });
+  }
   test(
     'a private completion survives restart, is isolated and settles once',
     () async {
@@ -214,6 +310,21 @@ void main() {
     expect(minor('450', 'JPY'), 450);
     expect(minor('0.075', 'KWD'), 75);
     expect(() => minor('1.111', 'ZAR'), throwsFormatException);
+  });
+  test('joined OCR units match typed quantities without stripping brands', () {
+    final receipt = ReceiptDraft.parse(
+      'Shop\nInvoice #A012\n2L Milk 30.00\nTotal 30.00',
+    );
+    final item = Line.fromJson(receipt.rows.single);
+    expect(item.identity, Line.parse('2 L Milk').identity);
+    expect(item.amount, 2000);
+    expect(item.unit, SupplyUnit.litre);
+    expect(Line.parse('1,5kg Flour').amount, 1500);
+    expect(Line.parse('500mL Milk').unit, SupplyUnit.millilitre);
+    expect(Line.parse('3M Tape').name, '3M Tape');
+    expect(Line.parse('7UP Lemon').name, '7UP Lemon');
+    expect(Line.parse('2L').name, '2L');
+    expect(Line.parse('2x Bottles').amount, 2000);
   });
   test(
     'receipt exclusions, normalised reference, incompatible units and expiry',

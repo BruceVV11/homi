@@ -253,7 +253,17 @@ class Line {
       r'^(\d+(?:[.,]\d+)?)\s*(?:x\s+|\s+)(.+)$',
       caseSensitive: false,
     ).firstMatch(raw);
-    if (match == null) return Line(raw);
+    if (match == null) {
+      // Receipt OCR can join a measure to its unit ("2L Milk"). Require
+      // a known unit and separate product so codes like "3M" stay intact.
+      final compact = RegExp(
+        r'^(\d+(?:[.,]\d+)?)([a-zA-Z]+)\s+(.+)$',
+      ).firstMatch(raw);
+      if (compact == null) return Line(raw);
+      final unit = parseUnit(compact[2]!);
+      if (unit == null) return Line(raw);
+      return Line(compact[3]!, amount: fixed(compact[1]!), unit: unit);
+    }
     final words = match[2]!.split(RegExp(r'\s+'));
     final unit = words.length > 1 ? parseUnit(words.first) : null;
     return Line(

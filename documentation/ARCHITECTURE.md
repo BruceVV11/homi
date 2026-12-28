@@ -1,5 +1,15 @@
 # Homi Architecture
 
+## Household tools candidate · 0.14.0+23
+
+HomiShell mounts a separate BookController and BookScope only with HOMI_HOUSEHOLD_OS. Links extend Today, Home, Tasks, Supplies and People. The existing navigation, HomeThing, SupplyItem, tasks, Homi controls, dates and notification service remain in use. Calendar projections reference their sources. The controller clears the old scope synchronously and rejects late results on auth changes. The existing account and data mutation journal remain authoritative for Build 22 records.
+
+BookStore uses a separate version 1 SQLite database, scoped by device or Firebase UID. It compares revisions and commits grouped records, optional photo slots, movements and operation IDs in one transaction. Movement queries read at most 100 entries. Opening the app does not migrate legacy data. The explicit personal supply move persists the target before removing the unchanged source. See [migration and rollback](releases/0.14.0.md).
+
+HOMI_HOUSEHOLD_CLOUD additionally requires a verified signed-in member. HouseholdCloud reads server-confirmed snapshots at households/{id}/tools. changeHouseholdTools validates the canonical pointer, roster, ownership or assignment and revision, then uses Admin transactions and replay records. Household stock is identified by product, unit, pack, area and expiry. Server receipt imports receive selected line IDs, quantities, destination, expiry and receipt fingerprint. Raw receipt, price and bill stay local. Restricted previews are checked separately. No general offline household write queue is enabled.
+
+The Android capture plugin is tracked separately from the machine-local host. It handles on-device recognition, Android sharing, local photos and saved-place dwell events. The calendar sync and assistant policy modules are server-side boundaries with no provider or public callable. See [provider review](PROVIDER_REVIEW_2026-12.md). Earlier architecture notes follow.
+
 Date: 2026-09-12
 Current development candidate: **0.13.0+17**
 Stacked base: exact 0.12 candidate `233c6ab16caa3a9c5951251d7805f57a68ca440c`

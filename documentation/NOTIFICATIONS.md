@@ -1,5 +1,9 @@
 # Homi Notifications
 
+## Internal household tools
+
+Local calendar reminders use the existing scheduler and a generic notification. The candidate checks the next 45 days, schedules up to 20 eligible times and skips quiet hours. Household place actions recheck the active session, saved place and remaining items. Claim requires confirmation and server authorisation. Later and Not today update the local snooze. No new push topic, provider integration or periodic AI request. Cold-start routing, category independence, denied permissions, time-zone changes and revocation require the [device checks](releases/0.14.0.md).
+
 Date: 2026-09-10
 Source version: `0.9.0+11`
 

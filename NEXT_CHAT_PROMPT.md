@@ -1,4 +1,10 @@
-# Current development handoff: 18 December 2026 (15 December expansion, amended)
+# Current development handoff · 28 December 2026
+
+Continue [#15](https://github.com/BruceVV11/homi/issues/15) in [draft PR 17](https://github.com/BruceVV11/homi/pull/17) on `feature/household-os`. Read the [internal release record](documentation/releases/0.14.0.md) and [amended specification](documentation/HOUSEHOLD_OS_EXPANSION_2026-12.md) first. Fetch and compare `git status -sb`, `git log -8 --oneline`, `git stash list`, branch tracking and open PR heads before making changes. The implementation descends from #16 including its deferred Google Tasks amendment. Keep #14 separate until its Sentry default, lockfile, integration and privacy implications are resolved. No rollout, new spend or change of paid enforcement is authorised.
+
+Use the existing local Android host and assets. Preserve private signing, local configuration, stashes and unrelated files. The app path starts at HomiShell → BookController → BookStore or HouseholdCloud. The callable lives in functions/household_tools.js. Reproduce local tests with the commands in the release record. Prioritise safe retry and revocation across real clients, approval of private-data handling and device tests for capture, reminders, permissions and upgrades before enabling either flag for ordinary users. Keep non-provider features moving independently.
+
+## Archived 18 December planning checkpoint
 
 ## Household OS expansion (new planning scope)
 

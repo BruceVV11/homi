@@ -1,6 +1,8 @@
 # Homi: Household Operating System Expansion
 
-**Product and engineering specification | 2026-12-15 | Planning, not implemented**
+**Product and engineering specification | updated 28 December 2026 | internal implementation in progress**
+
+The complete expansion brief in [issue 15](https://github.com/BruceVV11/homi/issues/15) and section 18 below extend the original proposal. Use the [implementation and acceptance record](releases/0.14.0.md) for actual coverage. A requirement here does not establish delivery, provider eligibility or release approval.
   
 Source: Bruce's 15 December 2026 product discussion, amended on 18 December 2026 to record the approved future Google Tasks integration direction (HOMI-OS-15, deferred). This document captures the direction and features discussed, practical behaviour, proposed technical contracts, implementation sequence and acceptance gates. The product direction and broad feature set were positively received; proposed numerical defaults, permission matrices, schema names, monetisation and integration choices below are not final release approvals. No production changes are authorised by this document.
 
@@ -208,4 +210,28 @@ Recommended first coding pass: HOMI-OS-00 + HOMI-OS-01, then progressively 02/03
 
 Read this document and the updated NEXT_CHAT_PROMPT.md first. Use mobile-app-development for app work, delivery-integrity for repository/release governance, relevant security/cost/provider and store skills for those surfaces. Re-fetch exact current main, open PRs and issue tracker; do not resume obsolete billing branch solely because historical handoff says so. Inspect current SupplyItem, supplies_page, controller, sync service, domain mutation, notification and location services, Firestore rules/tests and current release docs. Report baseline and conflicts, then start HOMI-OS-00/01 with a focused implementation branch, schema/migration and approved UX primitives; use user-provided current UI/PC where needed. Keep first slice local, non-destructive and testable. No API activation, spending, retailer outreach, production deployment, billing/price change or background-location expansion until the relevant decision/preflight is approved.
 
-**Status: specification only. No application features implemented, no runtime tests run, no provider or store changes.**
+The previous first-pass instructions describe the original planning checkpoint. Resume the existing implementation on `feature/household-os` using [NEXT_CHAT_PROMPT.md](../NEXT_CHAT_PROMPT.md). The build remains under review.
+
+## 18. Authoritative additions and implementation decisions
+
+The December implementation brief governs where it amends the earlier roadmap. Preserve the five destinations and shared Homi controls. Default to useful offline personal tools, an explicit audience for disclosures, and confirmation of consequential changes. Keep the optional Google Tasks work deferred. Do not build standalone transport, delivery and returns, price intelligence, multiple-home or tablet products. Preserve shopping substitutions, refunds and price history within the relevant workflows.
+
+### Save for Later
+
+Make **Photograph, price, save** the quick path in Home. Support manual entry, product photo, optional price tag photo, store, price, currency, observation date, name or description, URL, notes, priority, optional explicitly authorised location, target date, savings target and optional rate-limited store reminder. Retain observations in original currency, compare like-for-like offers, and link purchase intent to Shopping. Offer transfer to expenses, assets or inventory on purchase. Reviewing a price, marking an item bought and receiving goods are different actions. Preserve store and receipt history. Require explicit consent to share a selected entry, with a separate decision for photos or private notes. Do not imply an authorised price feed or price prediction from manually entered observations. Image interpretation remains optional.
+
+### Ask Homi and actions within features
+
+Allow natural text and, where safe and available, voice. Carry just enough conversation context to support follow-ups such as excluding an ingredient. Answers should be grounded in the current profile and authorised records. Minimise context at source before any provider request. Never grant a model general database access. A structured proposal may draft shopping, task, event, reminder, meal or checklist changes. Validate fields, resolve identifiers and permissions again and obtain confirmation before saving or sharing. A proposed action cannot invoke arbitrary code or authorise itself.
+
+Use the same policy for recipe creation and Surprise me, receipt and packaging interpretation, timetables, saved products and project steps. Keep local recognition and manual review available when offline, ineligible, out of allowance or after a failure. Indicate progress and prevent double execution. Language generation, packaging interpretation and multi-turn model responses are provider-dependent.
+
+### Proactive help and safe automations
+
+Use deterministic triggers for expiry, low stock, missing ingredients, imminent maintenance, bills, duties, planned meals and holiday preparation. Show the reason, link to the underlying record, distinguish estimates, group notices and support preferences, dismissal, quiet hours and snoozing. Use an occurrence or revision key, avoid self-triggering loops and preserve a correction path. Never automate payments, purchases, consent or sharing. Do not schedule blanket twice-daily model calls. Optional AI summaries require separate consent, eligible data and a cost decision. Future sensor ingestion must be explicitly selected, read-only, time-bound and incapable of controlling equipment.
+
+### Eligibility, commercial limits and operating decisions
+
+Concept Lab manages any provider and credentials centrally. No personal keys, mandatory AI subscription or change to Homi+ products and prices. Free, Personal, Duo and Household allowances must come from operator-approved server policy, with a household ceiling where appropriate. No allowance, extra credits, model or unit price is approved here. Limit estimated request cost, charge measured usage when available, reserve before invocation, restrict rates and retries, meter per feature, user and applicable household and enforce a global ceiling and provider kill switch. Do not log prompts. Deterministic calculations and authorisation stay outside AI. Before connecting a model check app-level age eligibility, commercial terms, regional availability, retention, safeguards, App Check, capacity, prices and legal review. A hidden button is insufficient.
+
+The internal candidate uses scoped SQLite transactions for private tools, unchanged Build 22 storage for existing records and an explicit move for eligible device-only supplies. Quantities use integer thousandths and independent lots, and money uses currency-specific minor units. Shared mutations require affirmative online confirmation. Server-checked household lists, events, notices and selected product fields are distinct from restricted expiring bill and handover snapshots. No generic membership grant to private calendars, health, private documents, assets, expenses or coordinates. Geofence defaults use a two-minute dwell, 200 m radius, four-hour cooldown and two-per-local-day ceiling pending field acceptance. No new provider or production service is active.

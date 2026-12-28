@@ -1,5 +1,9 @@
 # Homi Location & Safety
 
+## Internal saved-place reminder test
+
+The new optional reminder uses Android geofences for explicitly saved places, independent of live sharing. A verified profile, always-on permission, notifications and a relevant outstanding item are required. Up to 20 places use a 200 m radius and two-minute dwell. The device checks current assignments, quiet hours, DND, snooze, the rolling four-hour interval and two-per-local-day ceiling. No new coordinate upload or route history is added by this workflow. Deleting or disabling a place removes eligibility. A cold or killed Flutter engine currently drops the callback. Reopen after reboot to register again. See [physical device and Play gates](releases/0.14.0.md).
+
 Date: 2026-09-27
 Current source candidate: `0.13.0+17`
 

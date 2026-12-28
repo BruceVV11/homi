@@ -1,5 +1,9 @@
 # Homi Release Notes
 
+## 0.14.0+23 · internal review
+
+Create personal shopping lists, confirm delivered quantities into Storage, review a receipt and plan meals. Try Save for Later, Expenses, Calendar and connected Home records from the existing navigation. See the [feature matrix, limitations, test results and rollback procedure](releases/0.14.0.md) before using the internal build. No public rollout.
+
 ## 0.8.0 - Notifications, People hearts and critical Supply attention
 
 - Rewrote the Homi & account user-facing copy so Homi speaks as a complete product rather than saying it is “being built”, “pre-release” or describing visible capabilities as roadmap work. Internal engineering docs still record real verification/release boundaries.

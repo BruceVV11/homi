@@ -1,5 +1,9 @@
 # Homi account and data deletion
 
+## Household OS candidate · pending verification
+
+Signing out keeps private records on the phone under the previous profile. Erasing the phone removes the new database records, local photos and operation history for all profiles. Account deletion also invokes local erasure on this device. Copies shared outside the app and data on other devices require separate handling. Removing a member blocks new household reads and invalidates limited previews. Deleting the household adds cleanup of tools, restricted snapshots, operation records and rate counters. Current shared records may remain for other members when only one person leaves. Verify author identifiers, retained joint records, backups and restricted cleanup in staging before publishing revised deletion promises. No live account deletion test was performed.
+
 Date: 2026-09-12
 Status: implementation/release specification
 Current development candidate: `0.13.0+17`

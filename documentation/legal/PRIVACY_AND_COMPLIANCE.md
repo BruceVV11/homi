@@ -1,5 +1,17 @@
 # Homi privacy, legal and launch compliance draft
 
+## Proposed Household OS notice and terms · pending review
+
+Your personal lists, purchase observations, bills, calendar, stored items, optional health notes and selected photos are saved on this phone. Device-only and signed-in records use separate profiles. Signing out hides account records on this phone and retains them for your next sign-in. Use the phone erase control to remove local records for all profiles. Protect your phone and avoid entering sensitive material on a shared device. Homi does not provide medical advice or emergency monitoring. Check product labels, receipt quantities, reminders and suggested meals yourself.
+
+When you choose to import an image, document or text, Homi uses local processing to suggest entries. Check the results and remove personal and payment details before saving. The app may retain the reviewed entries and photos you choose to keep. A copy sent via another app is subject to that app and the recipient. It cannot be recalled by Homi.
+
+If enabled, household lists, stock, shared events, selected product information and notices are visible to the household, including new members. Household receipt matching sends selected list references, quantities, storage information, expiry and a duplicate-detection identifier. A bill or handover can instead be shared as an expiring snapshot with one selected member. Expiry blocks new reads. Cleanup may occur later. Revoking access does not remove existing copies. Private health and document records are excluded from household tools.
+
+Optional saved-place reminders use location in the background to detect a visit, even when the screen is off. Homi checks whether an errand is outstanding. Enabling this does not turn on live location sharing. Reminders may be delayed or missed. Review alerts only when safe. Disable a place in Smart Reminders or withdraw Android location access. No new external AI, retailer, Google Calendar or smart-home connection is active.
+
+This is proposed disclosure text for the internal candidate. Reconcile actual SDK data flows, lawful bases, minors, health data, account deletion, retention, support, international processing and Play forms before making it public. See [provider and privacy checks](../PROVIDER_REVIEW_2026-12.md). Existing hosted policies are unchanged.
+
 Date: 2026-09-12
 Status: internal working product/legal draft for `0.13.0+17`. Obtain professional South African legal review before public production release.
 

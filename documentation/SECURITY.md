@@ -1,5 +1,11 @@
 # Homi security architecture
 
+## Household tools · internal review
+
+The new tools rules allow verified reads only with both the current membership pointer and roster. Writes, toolOperations, toolLimits, restricted previews and AI accounting are denied to clients. The new callable enforces App Check and verified email. It checks household access again before returning a replay. Restricted shares bind the sender and recipient to their membership creation times, require an explicit audience and expire server-side. A read-only preview can remain visible for up to 60 seconds. It cannot recall an external copy. Recheck trigger cleanup, deletion, access loss, abuse limits and real App Check behaviour before rollout.
+
+Private tools use the Android sandbox and local SQLite. These tables have no separate database encryption. Device access, backups, untrusted PDF parsing, SDK disclosures, data export and retention require sign-off. No private health, document, calendar, asset or expense record is included in the household tools query. A reviewed expense snapshot can be granted separately. A user can choose to send a copy through Android. Model providers and calendar tokens are disabled. See [release evidence](releases/0.14.0.md) and [draft disclosures](legal/PRIVACY_AND_COMPLIANCE.md).
+
 Date: 2026-09-28
 Current development candidate: `0.13.4+22`
 Branch: `homi-0.13.4-final-hardening`

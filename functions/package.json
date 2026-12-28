@@ -11,6 +11,11 @@
     "pretest": "node check_policy_test_count.js",
     "test": "node --test household_task_policy.test.js billing_policy.test.js assistant_policy.test.js calendar_sync.test.js sensor_reading.test.js"
   },
+  "overrides": {
+    "firebase-admin": {
+      "@firebase/database-types": "1.0.22"
+    }
+  },
   "dependencies": {
     "firebase-admin": "14.1.0",
     "firebase-functions": "7.3.2",

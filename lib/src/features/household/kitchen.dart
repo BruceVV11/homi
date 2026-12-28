@@ -430,12 +430,16 @@ extension _Kitchen on _Actions {
         return true;
       }).toList();
       final rank = <String, int>{};
+      final stock = IngredientStock(
+        recipes.isEmpty
+            ? const <Entry>[]
+            : book.of(Section.stock).where((e) => !e.shared),
+        now,
+      );
       for (final r in recipes) {
-        final needed = ingredients(
+        final needed = stock.match(
           r,
           int.tryParse(filters['people'] ?? '') ?? r.number('servings'),
-          book.of(Section.stock).where((e) => !e.shared),
-          now,
         );
         final soon = needed
             .expand((n) => n.deductions.keys)

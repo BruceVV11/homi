@@ -12,7 +12,7 @@ const areas = [
 ];
 
 int stockAmount(Entry e) =>
-    e.number('milli', ((e.supply.quantity ?? 0) * 1000).round());
+    e.fields['milli'] as int? ?? ((e.supply.quantity ?? 0) * 1000).round();
 String lotKey(Line line, String zone, String expiry) =>
     fingerprint([line.identity, normalized(zone), expiry]);
 Line stockLine(Entry item) => Line(
@@ -178,58 +178,84 @@ List<Ingredient> ingredients(
   int servings,
   Iterable<Entry> stock,
   DateTime now,
-) {
-  if (servings < 1 || servings > 100) {
-    throw const FormatException('Use 1 to 100 servings.');
-  }
-  final portions = recipe.number('servings', 1);
-  final lots =
-      stock
-          .where((e) => e.kind == Section.stock && !e.supply.isExpired(now))
-          .toList()
-        ..sort(
-          (a, b) => (a.date('expiryDate') ?? DateTime(9999)).compareTo(
-            b.date('expiryDate') ?? DateTime(9999),
-          ),
-        );
-  final remaining = {for (final s in lots) s.id: stockAmount(s)};
-  final result = <Ingredient>[];
-  for (final line in recipe.lines) {
-    final scaled = (line.amount * servings + portions - 1) ~/ portions;
-    final factor = _factor(line.unit);
-    var needed = scaled * factor;
-    final deductions = <String, int>{};
-    var uncertain = Availability.missing;
-    for (final item in lots) {
-      if (needed == 0) break;
-      if (normalized(item.title) != normalized(line.name)) continue;
-      if (item.supply.status == SupplyStatus.needToBuy) continue;
-      if (!item.supply.tracksQuantity) {
-        uncertain = Availability.unknown;
+) => IngredientStock(stock, now).match(recipe, servings);
+
+/// One snapshot per recipe ranking. Never carry deductions between candidate
+/// meals, but consume a batch only once across repeated lines in one recipe.
+class IngredientStock {
+  final Map<String, List<Entry>> _byName = {};
+  IngredientStock(Iterable<Entry> stock, DateTime now) {
+    final today = dayKey(now);
+    for (final item in stock) {
+      if (item.kind != Section.stock) continue;
+      // Stored expiry dates are civil days. Keep the original SupplyItem
+      // parser for older rows with timestamps instead of day strings.
+      final expiry = item.text('expiryDate');
+      if (expiry.isNotEmpty &&
+          (expiry.length == 10
+              ? expiry.compareTo(today) < 0
+              : item.supply.isExpired(now))) {
         continue;
       }
-      final unit = item.supply.unit!;
-      if (_base(unit) != _base(line.unit)) continue;
-      if (item.flag('approximate')) {
-        uncertain = Availability.estimated;
-        continue;
-      }
-      final take = (needed ~/ _factor(unit)).clamp(0, remaining[item.id]!);
-      if (take == 0) continue;
-      remaining[item.id] = remaining[item.id]! - take;
-      deductions[item.id] = take;
-      needed -= take * _factor(unit);
+      (_byName[normalized(item.title)] ??= []).add(item);
     }
-    result.add(
-      Ingredient(
-        line.change({'amount': scaled}),
-        (needed + factor - 1) ~/ factor,
-        needed == 0 ? Availability.available : uncertain,
-        deductions,
-      ),
-    );
+    for (final batches in _byName.values) {
+      if (batches.length < 2) continue;
+      batches.sort((a, b) {
+        final left = a.text('expiryDate'), right = b.text('expiryDate');
+        if (left == right) return a.id.compareTo(b.id);
+        if (left.isEmpty) return 1;
+        if (right.isEmpty) return -1;
+        return left.compareTo(right);
+      });
+    }
   }
-  return result;
+
+  List<Ingredient> match(Entry recipe, int servings) {
+    if (servings < 1 || servings > 100) {
+      throw const FormatException('Use 1 to 100 servings.');
+    }
+    final portions = recipe.number('servings', 1);
+    final remaining = <String, int>{};
+    final result = <Ingredient>[];
+    for (final line in recipe.lines) {
+      final scaled = (line.amount * servings + portions - 1) ~/ portions;
+      final factor = _factor(line.unit);
+      var needed = scaled * factor;
+      final deductions = <String, int>{};
+      var uncertain = Availability.missing;
+      for (final item in _byName[normalized(line.name)] ?? const <Entry>[]) {
+        if (needed == 0) break;
+        final supply = item.supply;
+        if (supply.status == SupplyStatus.needToBuy) continue;
+        if (!supply.tracksQuantity) {
+          uncertain = Availability.unknown;
+          continue;
+        }
+        final unit = supply.unit!;
+        if (_base(unit) != _base(line.unit)) continue;
+        if (item.flag('approximate')) {
+          uncertain = Availability.estimated;
+          continue;
+        }
+        final available = remaining[item.id] ?? stockAmount(item);
+        final take = (needed ~/ _factor(unit)).clamp(0, available);
+        if (take == 0) continue;
+        remaining[item.id] = available - take;
+        deductions[item.id] = take;
+        needed -= take * _factor(unit);
+      }
+      result.add(
+        Ingredient(
+          line.change({'amount': scaled}),
+          (needed + factor - 1) ~/ factor,
+          needed == 0 ? Availability.available : uncertain,
+          deductions,
+        ),
+      );
+    }
+    return result;
+  }
 }
 
 /// An explicit review is required. Only lines with actual retained amounts

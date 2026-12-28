@@ -255,6 +255,19 @@ extension _Discovery on _Actions {
       final assets = book.app.homeThings.where(
         (t) => hit('${t.name} ${t.location}'),
       );
+      final stock = cooking && found.isNotEmpty
+          ? IngredientStock(book.of(Section.stock).where((s) => !s.shared), now)
+          : null;
+      final gaps = <String, int>{};
+      if (stock != null) {
+        for (final recipe in found) {
+          gaps[recipe.id] = stock
+              .match(recipe, recipe.number('servings', 1))
+              .where((r) => r.missing > 0)
+              .length;
+        }
+        found.sort((a, b) => gaps[a.id]!.compareTo(gaps[b.id]!));
+      }
       return [
         if (assistant)
           const Text(
@@ -348,7 +361,7 @@ extension _Discovery on _Actions {
               ui.row(
                 e.title,
                 cooking
-                    ? '${ingredients(e, e.number('servings'), book.of(Section.stock).where((s) => !s.shared), now).where((r) => r.missing > 0).length} ingredients to check'
+                    ? '${gaps[e.id]} ingredients to check'
                     : [
                         _labels[e.kind]!,
                         e.shared ? 'Household' : 'Personal',

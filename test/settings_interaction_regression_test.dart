@@ -23,9 +23,14 @@ void main() {
     );
     expect(
       RegExp(r'enabled: active,').allMatches(page).length,
-      5,
+      7, // Five standard categories plus calendar and nearby reminders.
       reason:
           'Every notification category must stay disabled until both the Homi master setting and Android permission are active.',
+    );
+    expect(
+      page,
+      contains('if (toolsEnabled) ...['),
+      reason: 'The two extra categories belong to the Household OS build.',
     );
     expect(
       page,

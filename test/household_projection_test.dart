@@ -68,6 +68,28 @@ void main() {
     },
   );
 
+  test('reminders combine matching times before keeping the next 20', () async {
+    final start = DateTime(2028, 4, 1, 9);
+    await book.commit([
+      for (int i = 24; i >= 0; i--)
+        Entry(
+          Section.event,
+          'Event $i',
+          fields: {
+            'date': start.add(Duration(days: i == 1 ? 0 : i)).toIso8601String(),
+            'notify': true,
+          },
+        ),
+    ]);
+    final schedule = toolReminders(
+      book,
+      start.subtract(const Duration(hours: 1)),
+    );
+    expect(schedule.length, 20);
+    expect(schedule.first, start);
+    expect(schedule.last, DateTime(2028, 4, 21, 9));
+  });
+
   test(
     'the scheduler removes quiet and inaccessible reminders on a scope change',
     () async {

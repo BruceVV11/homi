@@ -37,6 +37,28 @@ void main() {
       expect(preferences.allowsCategory('security'), isFalse);
     });
 
+    test(
+      'legacy opt-outs survive independent calendar and nearby settings',
+      () {
+        final legacy = HomiNotificationPreferences.fromJson({
+          'householdAttention': false,
+          'tasksAndRoutines': false,
+        });
+        expect(legacy.allowsCategory('calendar'), isFalse);
+        expect(legacy.allowsCategory('nearby'), isFalse);
+        final restored = HomiNotificationPreferences.decode(
+          legacy.copyWith(calendar: true).encode(),
+        );
+        expect(restored.allowsCategory('calendar'), isTrue);
+        expect(restored.allowsCategory('task'), isFalse);
+        expect(restored.allowsCategory('nearby'), isFalse);
+        expect(
+          restored.copyWith(enabled: false).allowsCategory('calendar'),
+          isFalse,
+        );
+      },
+    );
+
     test('preferences survive local persistence round trip', () {
       const source = HomiNotificationPreferences(
         enabled: true,
@@ -57,15 +79,14 @@ void main() {
     });
 
     test('legacy preferences without Homi updates keep that category off', () {
-      final restored = HomiNotificationPreferences.fromJson(
-        const <String, dynamic>{
-          'enabled': true,
-          'householdAttention': true,
-          'tasksAndRoutines': true,
-          'people': true,
-          'serviceNotices': true,
-        },
-      );
+      final restored =
+          HomiNotificationPreferences.fromJson(const <String, dynamic>{
+            'enabled': true,
+            'householdAttention': true,
+            'tasksAndRoutines': true,
+            'people': true,
+            'serviceNotices': true,
+          });
 
       expect(restored.homiUpdates, isFalse);
       expect(restored.allowsCategory('update'), isFalse);
@@ -106,10 +127,12 @@ void main() {
       ];
 
       final sorted = SupplyAttention.sorted(items, now);
-      expect(
-        sorted.map((item) => item.id).toList(),
-        <String>['buy', 'expired', 'soon', 'low'],
-      );
+      expect(sorted.map((item) => item.id).toList(), <String>[
+        'buy',
+        'expired',
+        'soon',
+        'low',
+      ]);
       expect(SupplyAttention.conciseStatus(sorted[0], now), 'Need to buy');
       expect(SupplyAttention.conciseStatus(sorted[1], now), 'Expired');
       expect(SupplyAttention.conciseStatus(sorted[2], now), 'Use soon');
@@ -117,17 +140,14 @@ void main() {
     });
 
     test('ignores supplies that need no attention', () {
-      final sorted = SupplyAttention.sorted(
-        const <SupplyItem>[
-          SupplyItem(
-            id: 'fine',
-            name: 'Rice',
-            category: 'Pantry',
-            status: SupplyStatus.okay,
-          ),
-        ],
-        now,
-      );
+      final sorted = SupplyAttention.sorted(const <SupplyItem>[
+        SupplyItem(
+          id: 'fine',
+          name: 'Rice',
+          category: 'Pantry',
+          status: SupplyStatus.okay,
+        ),
+      ], now);
       expect(sorted, isEmpty);
     });
   });

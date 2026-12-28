@@ -103,13 +103,14 @@ List<DateTime> toolReminders(BookController book, DateTime now) {
     DateTime(now.year, now.month, now.day + 45),
     health: true,
   );
-  return [
+  final dates = {
     for (final a in future)
       if (a.entry?.flag('notify') == true && !a.entry!.shared)
         (a.date == midnight(a.date)
             ? a.date.add(const Duration(hours: 9))
             : a.date),
-  ].where((date) => date.isAfter(now) && !rules.quiet(date)).take(20).toList();
+  }.where((date) => date.isAfter(now) && !rules.quiet(date)).toList()..sort();
+  return dates.take(20).toList();
 }
 
 Future<void> openCalendar(BuildContext context, BookController book) =>

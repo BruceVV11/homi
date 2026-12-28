@@ -58,6 +58,38 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a nearby action must match the active alert and its errand', (
+    tester,
+  ) async {
+    await host(tester, Destination.supplies);
+    final context = tester.element(find.byType(ToolLinks));
+    book.locationEligible = true;
+    final target = Entry(Section.saved, 'Bag');
+    final place = Entry(
+      Section.reminder,
+      'Shop',
+      fields: {'target': target.id, 'enabled': true},
+    );
+    final alert = Entry(
+      Section.preference,
+      'Alert',
+      id: 'opportunity',
+      fields: {'place': place.id, 'token': 'new', 'record': target.id},
+    );
+    await tester.runAsync(() async {
+      await book.commit([target, place, alert]);
+      await openOpportunity(context, book, 'old', 'later');
+      expect(book.get('opportunity')!.date('until'), isNull);
+      await openOpportunity(context, book, 'new', 'later');
+      final until = book.get('opportunity')!.date('until');
+      expect(until, isNotNull);
+      await book.delete(book.get(target.id)!);
+      await openOpportunity(context, book, 'new', 'today');
+      expect(book.get('opportunity')!.date('until'), until);
+    });
+    await tester.pumpAndSettle();
+  });
+
   testWidgets(
     'compact shopping flow creates, pastes, buys and separately receives',
     (tester) async {

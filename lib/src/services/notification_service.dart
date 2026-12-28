@@ -218,7 +218,7 @@ class HomiNotificationService extends ChangeNotifier {
     await android.createNotificationChannel(_serviceChannel);
   }
 
-  Future<void> refreshPermissionState() async {
+  Future<void> refreshPermissionState({bool register = true}) async {
     if (!firebaseReady) return;
     final settings = await FirebaseMessaging.instance.getNotificationSettings();
     final granted =
@@ -232,7 +232,7 @@ class HomiNotificationService extends ChangeNotifier {
         ready: false,
         error: 'Android notification permission is not enabled.',
       );
-    } else if (_preferences.enabled) {
+    } else if (register && _preferences.enabled) {
       await refreshDeviceRegistration();
     }
     if (changed) notifyListeners();
@@ -465,14 +465,14 @@ class HomiNotificationService extends ChangeNotifier {
   }
 
   String _actionRoute(String payload, String? action) =>
-      payload == 'opportunity' ? 'opportunity/${action ?? 'view'}' : payload;
+      payload.startsWith('opportunity/') ? '$payload/${action ?? 'view'}' : payload;
 
   Future<void> clearOpportunity() async {
     if (_initialized) await _local.cancel(id: _notificationId('opportunity'));
   }
 
-  Future<void> showOpportunity({required bool shopping}) async {
-    if (!_initialized || !_preferences.enabled || !_osPermissionGranted) return;
+  Future<void> showOpportunity({required bool shopping, required String token}) async {
+    if (!_initialized || !_preferences.allowsCategory('nearby') || !_osPermissionGranted) return;
     await _local.show(
       id: _notificationId('opportunity'),
       title: 'Homi reminder',
@@ -486,7 +486,7 @@ class HomiNotificationService extends ChangeNotifier {
           const AndroidNotificationAction('today', 'Not today', showsUserInterface: true),
         ],
       )),
-      payload: 'opportunity',
+      payload: 'opportunity/$token',
     );
   }
 
@@ -497,13 +497,17 @@ class HomiNotificationService extends ChangeNotifier {
     required List<SupplyItem> supplies,
     required List<HomeThing> homeThings,
   }) async {
-    if (!_initialized || !_preferences.enabled || !_osPermissionGranted) return;
-
+    if (!_initialized) return;
     await _cancelScheduledNotifications();
+    if (!_preferences.allowsCategory('nearby') || !_osPermissionGranted) {
+      await clearOpportunity();
+    }
+    if (!_preferences.enabled || !_osPermissionGranted) return;
     final now = DateTime.now();
     final scheduledIds = <int>[];
     final plans = <_LocalNotificationPlan>[];
-    for (final date in reminders.toSet().where((date) => date.isAfter(now))) {
+    for (final date in reminders.toSet().where((date) =>
+        _preferences.allowsCategory('calendar') && date.isAfter(now))) {
       plans.add(_LocalNotificationPlan(
         key: 'calendar:${date.toIso8601String()}',
         when: date,

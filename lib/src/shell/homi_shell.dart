@@ -69,6 +69,9 @@ class _HomiShellState extends State<HomiShell> {
   StreamSubscription<User?>? _bookAuth;
   bool _incoming = false;
   Future<void> _reminderCleanup = Future.value();
+  String? _pendingToolRoute;
+  String? _scheduledPreferences;
+  Future<void> _scheduleTail = Future.value();
 
   Future<void> _loadBook(User? user) async {
     final book = _book;
@@ -85,6 +88,7 @@ class _HomiShellState extends State<HomiShell> {
     final loading = book.connect(uid, verified: verified);
     final session = book.session;
     if (changed) {
+      _pendingToolRoute = null;
       _reminderCleanup = _reminderCleanup.then((_) async {
         try {
           await clearPlaces(_notificationService);
@@ -100,6 +104,11 @@ class _HomiShellState extends State<HomiShell> {
     }
     await Future.wait([loading, _reminderCleanup]);
     if (!mounted || session != book.session || !book.ready) return;
+    final pending = _pendingToolRoute;
+    if (pending != null) {
+      _pendingToolRoute = null;
+      _handleNotificationRoute(pending);
+    }
     if (book.locationEligible) await restorePlaces(book);
     if (mounted && session == book.session &&
         await capture.invokeMethod<bool>('listen', true) == true &&
@@ -154,6 +163,7 @@ class _HomiShellState extends State<HomiShell> {
     widget.controller.addListener(_queueNotificationReconcile);
     if (toolsEnabled) {
       final book = _book = BookController(widget.controller);
+      _notificationService.addListener(_onNotificationPreferences);
       book.addListener(_queueNotificationReconcile);
       book.requestLocation = _locationService.requestReminderPermission;
       book.clearOpportunity = _notificationService.clearOpportunity;
@@ -233,6 +243,14 @@ class _HomiShellState extends State<HomiShell> {
     await _notificationService.requestPermissionAndEnable();
   }
 
+  void _onNotificationPreferences() {
+    if (!mounted || !_notificationService.initialized) return;
+    final key = '${_notificationService.osPermissionGranted}:${_notificationService.preferences.encode()}';
+    if (key == _scheduledPreferences) return;
+    _scheduledPreferences = key;
+    _queueNotificationReconcile();
+  }
+
   void _queueNotificationReconcile() {
     _notificationScheduleDebounce?.cancel();
     _notificationScheduleDebounce = Timer(
@@ -242,6 +260,15 @@ class _HomiShellState extends State<HomiShell> {
   }
 
   Future<void> _reconcileNotifications() {
+    // Serialise rescheduling so a slower previous pass cannot leave an alert
+    // behind after a preference change, profile change or deletion.
+    final next = _scheduleTail.then((_) => _applySchedules());
+    _scheduleTail = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _applySchedules() async {
+    if (!mounted) return;
     return _notificationService.reconcileLocalSchedules(
       tasks: widget.controller.tasks,
       routines: widget.controller.routines,
@@ -253,13 +280,27 @@ class _HomiShellState extends State<HomiShell> {
 
   void _handleNotificationRoute(String route) {
     if (!mounted) return;
-    if (route.startsWith('opportunity/') && _book?.ready == true) {
-      unawaited(openOpportunity(context, _book!, route.split('/').last));
+    if (route == 'calendar' || route.startsWith('opportunity/')) {
+      final book = _book;
+      if (book == null) return;
+      if (!book.ready) {
+        if (!book.failed) _pendingToolRoute = route;
+        return;
+      }
+      final prefs = _notificationService.preferences;
+      if (route == 'calendar') {
+        if (prefs.allowsCategory('calendar')) {
+          unawaited(openCalendar(context, book));
+        }
+      } else if (prefs.allowsCategory('nearby')) {
+        final parts = route.split('/');
+        if (parts.length == 3) {
+          unawaited(openOpportunity(context, book, parts[1], parts[2]));
+        }
+      }
       return;
     }
     switch (route) {
-      case 'calendar':
-        if (_book?.ready == true) unawaited(openCalendar(context, _book!));
       case 'tasks':
         _openWork(WorkView.tasks);
       case 'routines':
@@ -280,6 +321,7 @@ class _HomiShellState extends State<HomiShell> {
   @override
   void dispose() {
     if (_book != null) {
+      _notificationService.removeListener(_onNotificationPreferences);
       capture.setMethodCallHandler(null);
       widget.controller.eraseHouseholdTools = null;
       unawaited(_bookAuth?.cancel());

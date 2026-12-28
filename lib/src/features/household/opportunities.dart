@@ -68,8 +68,7 @@ Future<void> handleDwell(
   final session = book.session;
   if (!book.locationEligible ||
       !book.ready ||
-      !service.preferences.enabled ||
-      !service.preferences.householdAttention) {
+      !service.preferences.allowsCategory('nearby')) {
     return;
   }
   try {
@@ -77,7 +76,7 @@ Future<void> handleDwell(
         await capture.invokeMethod<bool>('canNotify') != true) {
       return;
     }
-    await service.refreshPermissionState();
+    await service.refreshPermissionState(register: false);
     if (session != book.session) return;
     final now = DateTime.now();
     final prefs = book.get('briefing');
@@ -116,14 +115,24 @@ Future<void> handleDwell(
         )) {
       return;
     }
+    final token = newId();
+    final first = _errands(book, place).first;
     final reservation = history.change({
       'place': place.id,
+      'token': token,
+      'record': first.id,
       'dates': [...dates, now].map((t) => t.toUtc().toIso8601String()).toList(),
     });
     if (await book.commit([reservation]) &&
         session == book.session &&
-        _errands(book, place).isNotEmpty) {
-      await service.showOpportunity(shopping: place.text('target') == '');
+        _errands(book, place).any((e) => e.id == first.id)) {
+      await service.showOpportunity(
+        token: token,
+        shopping:
+            first.shared &&
+            first.kind == Section.list &&
+            first.text('assignee').isEmpty,
+      );
     }
   } on Exception {
     // A race, missing permission or inaccessible state suppresses this alert.
@@ -133,14 +142,26 @@ Future<void> handleDwell(
 Future<void> openOpportunity(
   BuildContext context,
   BookController book,
+  String token,
   String action,
 ) async {
   if (!book.locationEligible) return;
   final ui = _Actions(context, book);
   final history = book.get('opportunity');
   final place = book.get(history?.text('place') ?? '');
-  if (history == null || place == null || !place.flag('enabled')) return;
+  if (history == null ||
+      token.isEmpty ||
+      token != history.text('token') ||
+      place == null ||
+      !place.flag('enabled')) {
+    return;
+  }
   await ui.run(() async {
+    final first = _errands(
+      book,
+      place,
+    ).where((e) => e.id == history.text('record')).firstOrNull;
+    if (first == null) return;
     if (action == 'today' || action == 'later') {
       final now = DateTime.now();
       final until = action == 'today'
@@ -150,9 +171,6 @@ Future<void> openOpportunity(
       ui.toast('Reminders snoozed');
       return;
     }
-    final available = _errands(book, place);
-    if (available.isEmpty) return;
-    final first = available.first;
     if (first.kind == Section.saved) {
       await ui.details(first);
       return;

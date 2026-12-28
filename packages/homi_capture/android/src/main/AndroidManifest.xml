@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <service android:name="za.co.theconceptlab.homi.capture.PdfReviewService"
+            android:process=":pdf_review" android:isolatedProcess="true" android:exported="false"/>
         <receiver android:name="za.co.theconceptlab.homi.capture.OpportunityReceiver" android:exported="false"/>
         <provider android:name="za.co.theconceptlab.homi.capture.PhotoProvider"
             android:authorities="${applicationId}.capture" android:exported="false" android:grantUriPermissions="true">

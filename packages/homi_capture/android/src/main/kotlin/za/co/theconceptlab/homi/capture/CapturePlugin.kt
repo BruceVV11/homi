@@ -4,10 +4,8 @@ import android.app.Activity
 import android.content.*
 import android.content.pm.PackageManager
 import android.graphics.*
-import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
-import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.google.android.gms.tasks.Tasks
@@ -210,17 +208,8 @@ class CapturePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHand
                 val signature = ByteArray(5)
                 file.inputStream().use { it.read(signature) }
                 val value = if (mode=="read" && String(signature)=="%PDF-") {
-                    PdfRenderer(ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
-                        require(pdf.pageCount in 1..5)
-                        (0 until pdf.pageCount).joinToString("\n") { i ->
-                            pdf.openPage(i).use { page ->
-                                val scale = 2000.0/maxOf(page.width,page.height)
-                                val bitmap=Bitmap.createBitmap((page.width*scale).toInt(),(page.height*scale).toInt(),Bitmap.Config.ARGB_8888)
-                                bitmap.eraseColor(Color.WHITE)
-                                page.render(bitmap,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                recognize(bitmap,"read") as String
-                            }
-                        }.take(24000)
+                    readPdf(activity.applicationContext, file) { page ->
+                        recognize(page, "read") as String
                     }
                 } else {
                     val options = BitmapFactory.Options().apply { inJustDecodeBounds=true }

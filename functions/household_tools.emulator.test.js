@@ -182,6 +182,67 @@ test("selected preview denies other members, expired grants and leave/rejoin", a
     .doc(id)
     .update({expires: Timestamp.fromMillis(1)});
   await assert.rejects(request("person2", "preview"));
+  assert.deepEqual((await request("person2", "selections")).previews, []);
+  assert.equal((await group.collection("restricted").doc(id).get()).exists, false);
+  await assert.rejects(request("person1", "grant"));
+});
+
+test("removal clears former access, preserves a later grant and updates existing tasks", async () => {
+  const {Timestamp} = require("firebase-admin/firestore");
+  const {onHouseholdTaskMembershipChanged} = require("./household_task_membership_sync");
+  const household = randomUUID();
+  const root = db.doc("households/" + household);
+  const members = ["grantAuthor", "grantViewer"];
+  await root.set({memberUids: members, ownerUid: members[0]});
+  const viewer = db.doc("householdMemberships/" + members[1]);
+  for (const uid of members) {
+    await db.doc("householdMemberships/" + uid).set({householdId: household, joinedAt: Timestamp.fromMillis(1)});
+  }
+  const grant = (id) => mutate(db, members[0], {
+    household, action: "grant", id, revision: 0, operation: randomUUID(),
+    args: {kind: "handover", viewer: members[1], days: 1, title: "Trip", body: "Water plants"},
+  });
+  const old = root.collection("restricted").doc(randomUUID());
+  const next = root.collection("restricted").doc(randomUUID());
+  await grant(old.id);
+  const task = root.collection("sharedTasks").doc("task");
+  await task.set({memberUids: members, audienceVersion: 1, assigneeUid: members[1]});
+  const before = await root.get();
+  await root.update({memberUids: [members[0]]});
+  const after = await root.get();
+  const removed = () => onHouseholdTaskMembershipChanged.run({
+    params: {householdId: household}, data: {before, after},
+  });
+  await viewer.delete();
+  await removed();
+  assert.equal((await old.get()).exists, false);
+  assert.deepEqual((await task.get()).data().memberUids, [members[0]]);
+  assert.equal((await task.get()).data().assigneeUid, null);
+  await root.update({memberUids: members});
+  await viewer.set({householdId: household, joinedAt: Timestamp.fromMillis(2)});
+  await assert.rejects(grant(old.id));
+  await grant(next.id);
+  await task.update({memberUids: members, assigneeUid: members[1]});
+  await removed();
+  assert.equal((await next.get()).exists, true);
+  assert.equal((await task.get()).data().assigneeUid, members[1]);
+});
+
+test("household deletion removes all six collections across batches and tolerates retries", async () => {
+  const {onHomiHouseholdDeletedDataCleanup} = require("./household_data_cleanup");
+  const root = db.doc("households/" + randomUUID());
+  const keep = db.doc("households/" + randomUUID() + "/restricted/other");
+  await keep.set({test: true});
+  const names = ["data", "sharedTasks", "tools", "toolOperations", "toolLimits", "restricted"];
+  const batch = db.batch();
+  for (const name of names) batch.set(root.collection(name).doc("one"), {test: true});
+  for (let i = 0; i < 400; i++) batch.set(root.collection("tools").doc(String(i)), {test: true});
+  await batch.commit();
+  const remove = () => onHomiHouseholdDeletedDataCleanup.run({params: {householdId: root.id}});
+  await remove();
+  await remove();
+  for (const name of names) assert.equal((await root.collection(name).limit(1).get()).empty, true);
+  assert.equal((await keep.get()).exists, true);
 });
 
 test("provider switch, concurrent budget, per-user quota, failure, no plaintext logs", async () => {

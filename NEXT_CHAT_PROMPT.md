@@ -4,6 +4,8 @@ Continue [#15](https://github.com/BruceVV11/homi/issues/15) in [draft PR 17](htt
 
 Use the existing local Android host and assets. Preserve private signing, local configuration, stashes and unrelated files. The app path starts at HomiShell → BookController → BookStore or HouseholdCloud. The callable lives in functions/household_tools.js. Reproduce local tests with the commands in the release record. Prioritise safe retry and revocation across real clients, approval of private-data handling and device tests for capture, reminders, permissions and upgrades before enabling either flag for ordinary users. Keep non-provider features moving independently.
 
+Use the [Android Studio test guide](documentation/ANDROID_STUDIO_TEST_GUIDE.md) for the local profile, first launch and expected results. The isolated lab completed onboarding, purchase, receipt and restart on Android 36. Run the Maestro shopping flow only on a first-run test device. Preserve personal and Play installs. See the release record for Node 22 packaging, scoped grant cleanup, PDF isolation and notification tests.
+
 ## Archived 18 December planning checkpoint
 
 ## Household OS expansion (new planning scope)

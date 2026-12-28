@@ -8,7 +8,7 @@ BookStore uses a separate version 1 SQLite database, scoped by device or Firebas
 
 HOMI_HOUSEHOLD_CLOUD additionally requires a verified signed-in member. HouseholdCloud reads server-confirmed snapshots at households/{id}/tools. changeHouseholdTools validates the canonical pointer, roster, ownership or assignment and revision, then uses Admin transactions and replay records. Household stock is identified by product, unit, pack, area and expiry. Server receipt imports receive selected line IDs, quantities, destination, expiry and receipt fingerprint. Raw receipt, price and bill stay local. Restricted previews are checked separately. No general offline household write queue is enabled.
 
-The Android capture plugin is tracked separately from the machine-local host. It handles on-device recognition, Android sharing, local photos and saved-place dwell events. The calendar sync and assistant policy modules are server-side boundaries with no provider or public callable. See [provider review](PROVIDER_REVIEW_2026-12.md). Earlier architecture notes follow.
+The Android capture plugin is tracked separately from the machine-local host. It handles on-device recognition, Android sharing, local photos and saved-place dwell events. For PDF review the app streams up to 12 MiB to a temporary file. An isolated Android service receives a read-only descriptor and returns at most five pages as bounded raw pixels. Text recognition still runs on device. The calendar sync and assistant policy modules are server-side boundaries with no provider or public callable. See [provider review](PROVIDER_REVIEW_2026-12.md). Earlier architecture notes follow.
 
 Date: 2026-09-12
 Current development candidate: **0.13.0+17**

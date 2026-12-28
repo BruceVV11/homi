@@ -4,7 +4,7 @@ Homi is a privacy-conscious, local-first household operating system for remember
 
 ## Current status
 
-The [Household OS specification](documentation/HOUSEHOLD_OS_EXPANSION_2026-12.md) is in development on `feature/household-os`. The provisional **0.14.0+23** [internal build and test record](documentation/releases/0.14.0.md) documents working features and gaps. For local QA on the configured Android host use `flutter run --dart-define=HOMI_HOUSEHOLD_OS=true`. The new collaboration surface has a separate default-off build flag. Leave it off against production. No new model, OAuth flow or live release is enabled.
+The [Household OS specification](documentation/HOUSEHOLD_OS_EXPANSION_2026-12.md) is in development on `feature/household-os`. The provisional **0.14.0+23** [internal build and test record](documentation/releases/0.14.0.md) documents working features and gaps. Open the [Android Studio feature walkthrough](documentation/ANDROID_STUDIO_TEST_GUIDE.md) and choose **Homi Household OS**. For the equivalent command on the configured host use `flutter run --dart-define=HOMI_HOUSEHOLD_OS=true`. The new collaboration surface has a separate default-off build flag. Leave it off against production. No new model, OAuth flow or live release is enabled.
 
 Tracked source at the 15 December 2026 planning baseline: **`0.13.4+22`** (see [Build 22 release contract](documentation/releases/0.13.4.md)). Production/Play status must be independently reverified. Older architectural statements below are historical context.
 

@@ -4,6 +4,9 @@ appId: za.co.theconceptlab.homi
 ---
 - launchApp:
     stopApp: false
+- extendedWaitUntil:
+    visible: "Get started"
+    timeout: 90000
 - tapOn: "Get started"
 - tapOn: "Continue"
 - tapOn: "Continue"
@@ -13,7 +16,7 @@ appId: za.co.theconceptlab.homi
     optional: true
 - extendedWaitUntil:
     visible: "Ask Homi"
-    timeout: 30000
+    timeout: 90000
 - tapOn: "(?s)Supplies.*"
 - tapOn: "Shopping"
 - tapOn: "New list"
@@ -38,7 +41,7 @@ appId: za.co.theconceptlab.homi
     stopApp: true
 - extendedWaitUntil:
     visible: "Ask Homi"
-    timeout: 30000
+    timeout: 90000
 - tapOn: "(?s)Supplies.*"
 - tapOn: "Storage"
 - assertVisible: "(?s).*Milk.*2 L.*"

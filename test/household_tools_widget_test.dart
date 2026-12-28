@@ -58,6 +58,25 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('large text keeps all five sets of tool links reachable', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final destination in Destination.values) {
+      await host(tester, destination);
+      final controls = find.byType(ActionChip);
+      expect(controls, findsWidgets);
+      for (var index = 0; index < controls.evaluate().length; index++) {
+        final control = controls.at(index);
+        await tester.ensureVisible(control);
+        await tester.pumpAndSettle();
+        expect(control.hitTestable(), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('a nearby action must match the active alert and its errand', (
     tester,
   ) async {

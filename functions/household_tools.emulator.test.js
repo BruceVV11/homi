@@ -230,3 +230,52 @@ test("provider switch, concurrent budget, per-user quota, failure, no plaintext 
     assert.equal(JSON.stringify(docs.docs.map((d) => d.data())).includes("private input"), false);
   }
 });
+
+test("household AI allowance is shared and a stale membership cannot reserve usage", async () => {
+  const {generateDraft} = require("./assistant_policy");
+  const home = randomUUID();
+  const now = Date.UTC(2026, 0, 10);
+  const members = ["budget1", "budget2"];
+  await db.doc("households/" + home).set({memberUids: members});
+  for (const uid of members) {
+    await db.doc("householdMemberships/" + uid).set({householdId: home});
+    await db.doc("entitlements/" + uid).set({
+      householdId: home,
+      plan: "household",
+      state: "active",
+      validUntil: now + 10000,
+    });
+  }
+  await db.doc("aiPolicy/active").set({
+    enabled: true,
+    eligible: true,
+    provider: "test-only",
+    ceilings: {assistant: 3},
+    monthlyBudget: 30,
+    householdCap: 3,
+    allowances: {household: 10},
+    requestsPerMinute: 3,
+  });
+  let calls = 0;
+  const ask = (uid) =>
+    generateDraft({
+      db,
+      now,
+      auth: {uid, token: {email_verified: true}},
+      app: {appId: "test"},
+      request: {id: randomUUID(), consent: true, excerpt: "Test", feature: "assistant"},
+      provider: {
+        id: "test-only",
+        draft: async () => {
+          calls++;
+          return {cost: 3, draft: {action: "task", title: "Test"}};
+        },
+      },
+    });
+  const results = await Promise.allSettled(members.map(ask));
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  await db.doc("aiPolicy/active").update({householdCap: 10});
+  await db.doc("householdMemberships/budget1").delete();
+  await assert.rejects(ask("budget1"), /not eligible/);
+  assert.equal(calls, 1);
+});

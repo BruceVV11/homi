@@ -7,9 +7,9 @@
   },
   "scripts": {
     "lint": "node --check index.js && node --check check_in.js && node --check connection_cleanup.js && node --check device_registration.js && node --check saved_places.js && node --check location_share.js && node --check households.js && node --check household_invite_owner_sync.js && node --check trusted_people_preferences.js && node --check household_task_policy.js && node --check household_task_policy.test.js && node --check shared_tasks_canonical.js && node --check household_data_cleanup.js && node --check household_task_membership_sync.js && node --check household_shared_task_notifications.js && node --check migrate_legacy_shared_tasks.js && node --check billing_catalog.js && node --check billing_policy.js && node --check billing_policy.test.js && node --check check_policy_test_count.js && node --check billing.js && node --check entrypoint.js",
-    "postlint": "node --check household_tools.js && node --check limited_access.js && node --check household_tools.emulator.test.js && node --check assistant_policy.js && node --check assistant_policy.test.js && node --check calendar_sync.js && node --check calendar_sync.test.js",
+    "postlint": "node --check household_tools.js && node --check limited_access.js && node --check household_tools.emulator.test.js && node --check assistant_policy.js && node --check assistant_policy.test.js && node --check calendar_sync.js && node --check calendar_sync.test.js && node --check sensor_reading.js && node --check sensor_reading.test.js",
     "pretest": "node check_policy_test_count.js",
-    "test": "node --test household_task_policy.test.js billing_policy.test.js assistant_policy.test.js calendar_sync.test.js"
+    "test": "node --test household_task_policy.test.js billing_policy.test.js assistant_policy.test.js calendar_sync.test.js sensor_reading.test.js"
   },
   "dependencies": {
     "firebase-admin": "14.1.0",

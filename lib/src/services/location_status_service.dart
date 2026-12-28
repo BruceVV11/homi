@@ -212,6 +212,12 @@ class LocationStatusService {
     }
   }
 
+  Future<void> requestReminderPermission() => _ensureBackgroundLocation(
+        signInMessage: 'Sign in to enable saved-place reminders.',
+        permissionMessage:
+            'For saved-place reminders, choose “Allow all the time” in Android Settings.',
+      );
+
   Future<bool> resumeContinuousSharingIfEnabled() async {
     final liveEnabled = await continuousSharingEnabled();
     final arrivalEnabled = await arrivalMonitoringEnabled();

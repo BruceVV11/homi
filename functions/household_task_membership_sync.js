@@ -1,6 +1,7 @@
 const {onDocumentUpdated} = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
 const {getFirestore, FieldValue} = require("firebase-admin/firestore");
+const {clearFormerGrants} = require("./limited_access");
 const {
   planCanonicalMembershipUpdate,
 } = require("./household_task_policy");
@@ -36,11 +37,13 @@ exports.onHouseholdTaskMembershipChanged = onDocumentUpdated(
       if (sameUids(previousMembers, nextMembers)) return;
 
       const householdId = event.params.householdId;
-      try {
-        const tasks = await db.collection("households")
-            .doc(householdId)
-            .collection("sharedTasks")
-            .get();
+      const removed = previousMembers.filter((uid) => !nextMembers.includes(uid));
+      async function syncTasks() {
+        const root = db.collection("households").doc(householdId);
+        // An old removal may be delivered again after a member rejoins.
+        const current = await root.get();
+        if (!current.exists || !sameUids(cleanUids(current.data().memberUids), nextMembers)) return;
+        const tasks = await root.collection("sharedTasks").get();
         const planned = tasks.docs
             .map((document) => ({
               document,
@@ -62,7 +65,15 @@ exports.onHouseholdTaskMembershipChanged = onDocumentUpdated(
           });
           await batch.commit();
         }
-      } catch (error) {
+      }
+      // Both cleanups must finish even if one fails.
+      const results = await Promise.allSettled([
+        syncTasks(),
+        clearFormerGrants(db, householdId, removed),
+      ]);
+      const failure = results.find((result) => result.status === "rejected");
+      if (failure) {
+        const error = failure.reason;
         logger.error("Homi shared-task membership sync failed", {
           householdId,
           previousMembers,

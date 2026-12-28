@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/household_task.dart';
 import '../features/home/home_page.dart';
+import '../features/household/household_tools.dart';
 import '../features/people/people_hub_page.dart';
 import '../features/profile/account_hub_page.dart';
 import '../features/routines/routines_page.dart';
@@ -22,6 +23,7 @@ import '../services/notification_service.dart';
 import '../services/shared_task_service.dart';
 import '../services/trusted_people_service.dart';
 import '../state/homi_app_controller.dart';
+import '../state/household_book_controller.dart';
 import '../theme/homi_theme.dart';
 import '../widgets/homi_bottom_nav.dart';
 import '../widgets/homi_brand.dart';
@@ -63,6 +65,67 @@ class _HomiShellState extends State<HomiShell> {
   late final DeveloperNotificationService _developerNotificationService;
   StreamSubscription<String>? _notificationRouteSubscription;
   Timer? _notificationScheduleDebounce;
+  BookController? _book;
+  StreamSubscription<User?>? _bookAuth;
+  bool _incoming = false;
+  Future<void> _reminderCleanup = Future.value();
+  String? _pendingToolRoute;
+  String? _scheduledPreferences;
+  Future<void> _scheduleTail = Future.value();
+
+  Future<void> _loadBook(User? user) async {
+    final book = _book;
+    if (book == null || !mounted) return;
+    final uid = widget.controller.localOnly ? null : user?.uid;
+    final verified = uid != null && user?.emailVerified == true;
+    if (book.ready && uid == book.uid && book.locationEligible == verified) {
+      return;
+    }
+    final changed = book.session > 0 &&
+        (uid != book.uid || book.locationEligible != verified);
+    // connect invalidates the old session synchronously, before any platform
+    // calls. A second auth event must not revive the first user's reminders.
+    final loading = book.connect(uid, verified: verified);
+    final session = book.session;
+    if (changed) {
+      _pendingToolRoute = null;
+      _reminderCleanup = _reminderCleanup.then((_) async {
+        try {
+          await clearPlaces(_notificationService);
+        } on Exception {
+          // Dwell callbacks still check the current profile and permission.
+        }
+        try {
+          await capture.invokeMethod<void>('discard');
+        } on Exception {
+          // The host may already have detached.
+        }
+      });
+    }
+    await Future.wait([loading, _reminderCleanup]);
+    if (!mounted || session != book.session || !book.ready) return;
+    final pending = _pendingToolRoute;
+    if (pending != null) {
+      _pendingToolRoute = null;
+      _handleNotificationRoute(pending);
+    }
+    if (book.locationEligible) await restorePlaces(book);
+    if (mounted && session == book.session &&
+        await capture.invokeMethod<bool>('listen', true) == true &&
+        session == book.session) {
+      await _reviewIncoming();
+    }
+  }
+
+  Future<void> _reviewIncoming() async {
+    if (!mounted || _incoming || _book?.ready != true) return;
+    _incoming = true;
+    try {
+      await reviewIncoming(context, _book!);
+    } finally {
+      _incoming = false;
+    }
+  }
 
   @override
   void initState() {
@@ -98,6 +161,28 @@ class _HomiShellState extends State<HomiShell> {
       firebaseReady: widget.firebaseReady,
     );
     widget.controller.addListener(_queueNotificationReconcile);
+    if (toolsEnabled) {
+      final book = _book = BookController(widget.controller);
+      _notificationService.addListener(_onNotificationPreferences);
+      book.addListener(_queueNotificationReconcile);
+      book.requestLocation = _locationService.requestReminderPermission;
+      book.clearOpportunity = _notificationService.clearOpportunity;
+      widget.controller.eraseHouseholdTools = () async {
+        if (book.locationEligible) await clearPlaces(_notificationService);
+        await book.erase();
+      };
+      capture.setMethodCallHandler((call) async {
+        if (call.method == 'incoming') await _reviewIncoming();
+        if (call.method == 'dwell') {
+          await handleDwell(book, _notificationService, List<String>.from(call.arguments));
+        }
+      });
+      if (widget.firebaseReady && !widget.controller.localOnly) {
+        _bookAuth = FirebaseAuth.instance.userChanges().listen(_loadBook);
+      } else {
+        unawaited(_loadBook(null));
+      }
+    }
     unawaited(widget.controller.pruneExpiredTasks());
     unawaited(_householdDataSyncService.start());
     unawaited(_initializeLocationFeatures());
@@ -158,6 +243,14 @@ class _HomiShellState extends State<HomiShell> {
     await _notificationService.requestPermissionAndEnable();
   }
 
+  void _onNotificationPreferences() {
+    if (!mounted || !_notificationService.initialized) return;
+    final key = '${_notificationService.osPermissionGranted}:${_notificationService.preferences.encode()}';
+    if (key == _scheduledPreferences) return;
+    _scheduledPreferences = key;
+    _queueNotificationReconcile();
+  }
+
   void _queueNotificationReconcile() {
     _notificationScheduleDebounce?.cancel();
     _notificationScheduleDebounce = Timer(
@@ -167,16 +260,46 @@ class _HomiShellState extends State<HomiShell> {
   }
 
   Future<void> _reconcileNotifications() {
+    // Serialise rescheduling so a slower previous pass cannot leave an alert
+    // behind after a preference change, profile change or deletion.
+    final next = _scheduleTail.then((_) => _applySchedules());
+    _scheduleTail = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _applySchedules() async {
+    if (!mounted) return;
     return _notificationService.reconcileLocalSchedules(
       tasks: widget.controller.tasks,
       routines: widget.controller.routines,
       supplies: widget.controller.supplies,
       homeThings: widget.controller.homeThings,
+      reminders: _book == null ? const [] : toolReminders(_book!, DateTime.now()),
     );
   }
 
   void _handleNotificationRoute(String route) {
     if (!mounted) return;
+    if (route == 'calendar' || route.startsWith('opportunity/')) {
+      final book = _book;
+      if (book == null) return;
+      if (!book.ready) {
+        if (!book.failed) _pendingToolRoute = route;
+        return;
+      }
+      final prefs = _notificationService.preferences;
+      if (route == 'calendar') {
+        if (prefs.allowsCategory('calendar')) {
+          unawaited(openCalendar(context, book));
+        }
+      } else if (prefs.allowsCategory('nearby')) {
+        final parts = route.split('/');
+        if (parts.length == 3) {
+          unawaited(openOpportunity(context, book, parts[1], parts[2]));
+        }
+      }
+      return;
+    }
     switch (route) {
       case 'tasks':
         _openWork(WorkView.tasks);
@@ -197,6 +320,13 @@ class _HomiShellState extends State<HomiShell> {
 
   @override
   void dispose() {
+    if (_book != null) {
+      _notificationService.removeListener(_onNotificationPreferences);
+      capture.setMethodCallHandler(null);
+      widget.controller.eraseHouseholdTools = null;
+      unawaited(_bookAuth?.cancel());
+      _book!.dispose();
+    }
     widget.controller.removeListener(_queueNotificationReconcile);
     _notificationScheduleDebounce?.cancel();
     unawaited(_notificationRouteSubscription?.cancel());
@@ -424,12 +554,15 @@ class _HomiShellState extends State<HomiShell> {
                 onAccountTap: _openAccount,
               ),
               Expanded(
-                child: PageView(
+                child: BookScope(
+                  notifier: _book,
+                  child: PageView(
                   controller: _pageController,
                   onPageChanged: (index) {
                     if (index != _index) setState(() => _index = index);
                   },
                   children: _pages(user),
+                  ),
                 ),
               ),
             ],

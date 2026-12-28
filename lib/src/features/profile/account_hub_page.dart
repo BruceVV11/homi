@@ -172,7 +172,7 @@ class _AccountHubPageState extends State<AccountHubPage> {
       context,
       title: 'Erase Homi data from this phone?',
       message:
-          'This removes local Tasks, Routines, Supplies, Home records and Homi’s cached location from this device. Your signed-in cloud account and records shared with other people are not deleted by this action.',
+          'This removes all local Homi records on this phone, including other profiles, saved photos and cached location. Your signed-in cloud account and records shared with other people are not deleted by this action.',
       confirmLabel: 'Erase this phone',
       cancelLabel: 'Keep my data',
       icon: Icons.phonelink_erase_outlined,

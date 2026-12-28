@@ -9,6 +9,7 @@ import '../../theme/homi_theme.dart';
 import '../../widgets/homi_controls.dart';
 import '../../widgets/homi_date_time_controls.dart';
 import '../../widgets/homi_page.dart';
+import '../household/household_tools.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({
@@ -185,6 +186,7 @@ class HomePage extends StatelessWidget {
       title: homeName,
       subtitle: '$homeType · the practical details that keep your place running.',
       children: [
+        const ToolLinks(Destination.home),
         Row(
           children: [
             Expanded(

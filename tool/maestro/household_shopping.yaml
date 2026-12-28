@@ -1,0 +1,47 @@
+# Use the internal tools build on a fresh English lab emulator.
+# This flow never clears device data. It assumes first-run onboarding.
+appId: za.co.theconceptlab.homi
+---
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Get started"
+    timeout: 90000
+- tapOn: "Get started"
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Use Homi on this phone"
+- tapOn:
+    text: "Don’t allow|Don't allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Ask Homi"
+    timeout: 90000
+- tapOn: "(?s)Supplies.*"
+- tapOn: "Shopping"
+- tapOn: "New list"
+- tapOn: "Name"
+- inputText: "Weekend"
+- hideKeyboard
+- tapOn: "Save"
+- tapOn: "Paste"
+- tapOn: ".*One item per line.*"
+- inputText: "2 L Milk"
+- hideKeyboard
+- tapOn: "Add items"
+- tapOn: "(?s)Milk.*outstanding.*"
+- tapOn: "Purchased"
+- tapOn: "Confirm purchase"
+- assertVisible: "(?s).*awaiting receipt.*"
+- tapOn: "(?s).*awaiting receipt.*"
+- tapOn: "Receive into storage"
+- tapOn: "Confirm receipt"
+- assertVisible: "(?s).*2 received.*"
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Ask Homi"
+    timeout: 90000
+- tapOn: "(?s)Supplies.*"
+- tapOn: "Storage"
+- assertVisible: "(?s).*Milk.*2 L.*"

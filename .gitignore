@@ -13,6 +13,8 @@ android/local.properties
 *.iml
 
 # Firebase local configuration
+node_modules/
+/.kotlin/
 android/app/google-services.json
 firebase-debug.log
 firestore-debug.log

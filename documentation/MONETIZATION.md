@@ -1,5 +1,9 @@
 # Homi+ commercial and entitlement contract
 
+## Household OS development decision
+
+All nine existing Play product IDs and prices remain governed by the existing contract. No AI surcharge, user API key, paid enforcement change, credits or spend was enabled. The server-only assistant policy derives a plan from entitlement state and expiry, uses explicit monthly user limits, an applicable household cap, per-feature reservations, requests per minute and a global maximum. Missing policy or ineligible provider disables use. A failed or ambiguous invocation retains its reservation and cannot be silently retried with the same ID. Operator values, plan coverage and real provider metering remain unapproved. See [provider decisions](PROVIDER_REVIEW_2026-12.md).
+
 Date: 2026-09-26
 Applies from source line: `0.13.0+17`
 Status: **approved launch contract; billing implementation is in source, Play provider setup and paid enforcement remain pending**

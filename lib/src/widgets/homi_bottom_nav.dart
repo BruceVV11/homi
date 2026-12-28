@@ -65,6 +65,8 @@ class HomiBottomNav extends StatelessWidget {
                       child: Semantics(
                         button: true,
                         selected: selected,
+                        excludeSemantics: true,
+                        onTap: () => onSelected(index),
                         label: _labels[index],
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,

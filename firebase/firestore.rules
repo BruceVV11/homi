@@ -248,6 +248,15 @@ service cloud.firestore {
         allow create, update, delete: if false;
       }
 
+      // Household tools v1 contain only explicitly shared shopping, inventory,
+      // notices, events and saved items. The callable validates all mutations.
+      // Personal data, server operation keys, limits and AI budgets have no
+      // client access. Both membership records must exist for every read.
+      match /tools/{recordId} {
+        allow read: if verifiedSignedIn() && isCanonicalHouseholdMember(householdId);
+        allow write: if false;
+      }
+
       // 0.12 shared Household records are deliberately nested under the exact
       // canonical Household. Members can read and make local-first writes only
       // while both their membership pointer and Household member list agree.

@@ -7,6 +7,7 @@ import '../../theme/homi_theme.dart';
 import '../../widgets/homi_controls.dart';
 import '../../widgets/homi_date_time_controls.dart';
 import '../../widgets/homi_page.dart';
+import '../household/household_tools.dart';
 
 class SuppliesPage extends StatelessWidget {
   const SuppliesPage({
@@ -255,6 +256,7 @@ class SuppliesPage extends StatelessWidget {
       title: 'Supplies',
       subtitle: 'Keep everyday stock simple enough to update while life is happening.',
       children: [
+        const ToolLinks(Destination.supplies),
         Row(
           children: [
             Expanded(child: _SummaryCard(label: 'Use soon', count: useSoon)),

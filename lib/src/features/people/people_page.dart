@@ -18,6 +18,7 @@ import '../../theme/homi_theme.dart';
 import '../../widgets/homi_background_location_disclosure.dart';
 import '../../widgets/homi_controls.dart';
 import '../../widgets/homi_page.dart';
+import '../household/household_tools.dart';
 import 'people_map_page.dart';
 import 'safety_check_in_page.dart';
 
@@ -968,6 +969,7 @@ class _PeoplePageState extends State<PeoplePage>
       title: 'People',
       subtitle: 'Stay connected with the people you choose.',
       children: [
+        const ToolLinks(Destination.people),
         Stack(
           children: [
             ClipRRect(

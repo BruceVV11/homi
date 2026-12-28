@@ -1,3 +1,27 @@
+# Current development handoff · 28 December 2026
+
+Continue [#15](https://github.com/BruceVV11/homi/issues/15) in [draft PR 17](https://github.com/BruceVV11/homi/pull/17) on `feature/household-os`. Read the [internal release record](documentation/releases/0.14.0.md) and [amended specification](documentation/HOUSEHOLD_OS_EXPANSION_2026-12.md) first. Fetch and compare `git status -sb`, `git log -8 --oneline`, `git stash list`, branch tracking and open PR heads before making changes. The implementation descends from #16 including its deferred Google Tasks amendment. Keep #14 separate until its Sentry default, lockfile, integration and privacy implications are resolved. No rollout, new spend or change of paid enforcement is authorised.
+
+Use the existing local Android host and assets. Preserve private signing, local configuration, stashes and unrelated files. The app path starts at HomiShell → BookController → BookStore or HouseholdCloud. The callable lives in functions/household_tools.js. Reproduce local tests with the commands in the release record. Prioritise safe retry and revocation across real clients, approval of private-data handling and device tests for capture, reminders, permissions and upgrades before enabling either flag for ordinary users. Keep non-provider features moving independently.
+
+Use the [Android Studio test guide](documentation/ANDROID_STUDIO_TEST_GUIDE.md) for the local profile, first launch and expected results. The isolated lab completed onboarding, purchase, receipt and restart on Android 36. Run the Maestro shopping flow only on a first-run test device. Preserve personal and Play installs. See the release record for Node 22 packaging, scoped grant cleanup, PDF isolation and notification tests.
+
+## Archived 18 December planning checkpoint
+
+## Household OS expansion (new planning scope)
+
+Start with [Homi Household Operating System Expansion](documentation/HOUSEHOLD_OS_EXPANSION_2026-12.md), the comprehensive product/engineering specification from Bruce's discussion on 15 December 2026.
+
+Verified tracked baseline at planning: main `69ffff7a42843cc0e56945dde113cb7f3b31bf28`, pubspec version 0.13.4+22. Existing PR #14 (dev-quality foundation) is separate and was open. No runtime changes made by this documentation pass; production/Play/provider state is not verified. Re-fetch live main and open PRs before implementing. Do not follow the old 0.13 billing branch instructions below as the current development head; they are preserved as historical context, not permission to deploy.
+
+**Deferred roadmap amendment (18 December 2026):** Bruce approved adding HOMI-OS-15, optional Google Tasks integration, to the roadmap only. See section 9.1 of the specification. Homi is the native/local-first and shared household authority; Google Tasks is an optional, separately authorised per-member projection, with completion reconciliation, no automatic received-stock credit, privacy/scope controls, and standalone operation without Google. Consider Homi Integrations settings and other providers later; preserve the independent Google Calendar plan. Defer until native shopping lists, shared claim/receive/stock contracts and provider preflight are stable. Do not activate the Google Tasks API or OAuth, implement the connector, modify application code, change entitlements, or deploy it as part of the current pass.
+
+**Next prompt:** Continue Homi's December Household OS expansion using documentation/HOUSEHOLD_OS_EXPANSION_2026-12.md. Recover exact current repository baseline, reconcile the separate quality foundation PR and existing release status, inspect affected source/rules/tests, and start HOMI-OS-00 and HOMI-OS-01 (scope/data model and intuitive local shopping lists/share). Then implement shared claims/receive-to-stock and pantry incrementally. HOMI-OS-15 is deferred, roadmap-only, and must not be implemented until a separately approved future pass. Preserve existing local-first state, verified-user privacy gates, brand, signing and billing contracts. Keep changes focused, validate exact candidate, and report evidence and remaining decisions. Do not deploy or activate external APIs without appropriate gates.
+
+---
+
+# Historical handoff (retained verbatim; superseded as current branch guidance)
+
 # Homi — next chat handoff
 
 Continue development of **Homi** from GitHub branch `homi-0.13-billing-entitlements`. GitHub is the source of truth for tracked source/docs. This branch is deliberately stacked on the final 0.12 candidate so the last minor Household UX polish could be included with the billing phase instead of creating a cosmetic micro-release.

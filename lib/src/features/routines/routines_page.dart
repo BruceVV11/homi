@@ -12,6 +12,7 @@ import '../../theme/homi_theme.dart';
 import '../../widgets/homi_controls.dart';
 import '../../widgets/homi_date_time_controls.dart';
 import '../../widgets/homi_page.dart';
+import '../household/household_tools.dart';
 
 enum WorkView { tasks, routines }
 
@@ -474,6 +475,7 @@ class _RoutinesPageState extends State<RoutinesPage>
       title: 'Tasks & routines',
       subtitle: 'One-off jobs for today, routines for the things that come back.',
       children: [
+        const ToolLinks(Destination.tasks),
         HomiChoiceGroup<WorkView>(
           values: WorkView.values,
           selected: _view,

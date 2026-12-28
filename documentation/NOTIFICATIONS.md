@@ -1,5 +1,11 @@
 # Homi Notifications
 
+## Internal household tools
+
+Calendar reminders and Nearby reminders have separate per-device settings under Notifications when the internal tools build is enabled. Existing installs inherit their task and household choices respectively. Neither grants Android permission. The scheduler combines identical times before taking the earliest 20 eligible personal reminders over 45 days. It uses generic text and skips quiet hours. Changes trigger serial cancellation and rescheduling. Android channels remain shared with task and household notifications.
+
+Nearby actions check the current profile, enabled place, unique notification token and original outstanding item. A claim requires confirmation and server authorisation. Later and Not today update snooze. A route that arrives during profile loading waits for the current profile. There is no new push topic. Verify permission changes, cold starts, time zones and revocation on [physical test devices](releases/0.14.0.md).
+
 Date: 2026-09-10
 Source version: `0.9.0+11`
 

@@ -1,5 +1,7 @@
 # Homi — Release readiness
 
+**28 December development update.** Build 22 remains the last documented device baseline. [0.14.0+23](releases/0.14.0.md) is an internal candidate with separate local and collaboration flags. Keep the release blocked until its acceptance and provider gates are cleared. Earlier release history follows.
+
 Date: 2026-09-28
 
 Current accepted device baseline: **0.13.4+22**

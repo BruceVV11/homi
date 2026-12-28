@@ -10,6 +10,8 @@ class HomiNotificationPreferences {
     this.enabled = true,
     this.householdAttention = true,
     this.tasksAndRoutines = true,
+    this.calendar = true,
+    this.nearby = true,
     this.people = true,
     this.homiUpdates = false,
     this.serviceNotices = true,
@@ -18,6 +20,8 @@ class HomiNotificationPreferences {
   final bool enabled;
   final bool householdAttention;
   final bool tasksAndRoutines;
+  final bool calendar;
+  final bool nearby;
   final bool people;
   final bool homiUpdates;
   final bool serviceNotices;
@@ -26,6 +30,8 @@ class HomiNotificationPreferences {
     bool? enabled,
     bool? householdAttention,
     bool? tasksAndRoutines,
+    bool? calendar,
+    bool? nearby,
     bool? people,
     bool? homiUpdates,
     bool? serviceNotices,
@@ -34,6 +40,8 @@ class HomiNotificationPreferences {
       enabled: enabled ?? this.enabled,
       householdAttention: householdAttention ?? this.householdAttention,
       tasksAndRoutines: tasksAndRoutines ?? this.tasksAndRoutines,
+      calendar: calendar ?? this.calendar,
+      nearby: nearby ?? this.nearby,
       people: people ?? this.people,
       homiUpdates: homiUpdates ?? this.homiUpdates,
       serviceNotices: serviceNotices ?? this.serviceNotices,
@@ -45,6 +53,8 @@ class HomiNotificationPreferences {
     return switch (category) {
       'household' || 'supply' || 'maintenance' => householdAttention,
       'task' || 'routine' => tasksAndRoutines,
+      'calendar' => calendar,
+      'nearby' => nearby,
       'people' || 'heart' || 'connection' => people,
       'update' || 'product' => homiUpdates,
       'service' || 'security' => serviceNotices,
@@ -56,6 +66,8 @@ class HomiNotificationPreferences {
         'enabled': enabled,
         'householdAttention': householdAttention,
         'tasksAndRoutines': tasksAndRoutines,
+        'calendar': calendar,
+        'nearby': nearby,
         'people': people,
         'homiUpdates': homiUpdates,
         'serviceNotices': serviceNotices,
@@ -71,6 +83,8 @@ class HomiNotificationPreferences {
       enabled: read('enabled', true),
       householdAttention: read('householdAttention', true),
       tasksAndRoutines: read('tasksAndRoutines', true),
+      calendar: read('calendar', read('tasksAndRoutines', true)),
+      nearby: read('nearby', read('householdAttention', true)),
       people: read('people', true),
       homiUpdates: read('homiUpdates', false),
       serviceNotices: read('serviceNotices', true),

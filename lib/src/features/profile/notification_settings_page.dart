@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/notification_preferences.dart';
 import '../../services/notification_service.dart';
+import '../../state/household_book_controller.dart' show toolsEnabled;
 import '../../theme/homi_theme.dart';
 import '../../widgets/homi_controls.dart';
 
@@ -259,6 +260,26 @@ class _NotificationSettingsPageState extends State<NotificationSettingsPage>
               onChanged: (value) =>
                   _save(_preferences.copyWith(tasksAndRoutines: value)),
             ),
+            if (toolsEnabled) ...[
+              _PreferenceCard(
+                icon: Icons.calendar_month_outlined,
+                title: 'Calendar reminders',
+                subtitle: 'Private events, bills and other reminders you set.',
+                value: preferences.calendar,
+                enabled: active,
+                onChanged: (value) =>
+                    _save(_preferences.copyWith(calendar: value)),
+              ),
+              _PreferenceCard(
+                icon: Icons.location_on_outlined,
+                title: 'Nearby reminders',
+                subtitle: 'Only for places you choose in Smart Reminders. This does not enable location sharing.',
+                value: preferences.nearby,
+                enabled: active,
+                onChanged: (value) =>
+                    _save(_preferences.copyWith(nearby: value)),
+              ),
+            ],
             _PreferenceCard(
               icon: Icons.favorite_outline_rounded,
               title: 'People',

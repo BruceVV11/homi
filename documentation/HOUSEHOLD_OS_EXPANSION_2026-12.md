@@ -3,7 +3,7 @@
 **Product and engineering specification | updated 28 December 2026 | internal implementation in progress**
 
 The complete expansion brief in [issue 15](https://github.com/BruceVV11/homi/issues/15) and section 18 below extend the original proposal. Use the [implementation and acceptance record](releases/0.14.0.md) for actual coverage. A requirement here does not establish delivery, provider eligibility or release approval.
-  
+
 Source: Bruce's 15 December 2026 product discussion, amended on 18 December 2026 to record the approved future Google Tasks integration direction (HOMI-OS-15, deferred). This document captures the direction and features discussed, practical behaviour, proposed technical contracts, implementation sequence and acceptance gates. The product direction and broad feature set were positively received; proposed numerical defaults, permission matrices, schema names, monetisation and integration choices below are not final release approvals. No production changes are authorised by this document.
 
 ## 1. Purpose and success

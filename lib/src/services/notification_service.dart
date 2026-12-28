@@ -151,7 +151,7 @@ class HomiNotificationService extends ChangeNotifier {
       onDidReceiveNotificationResponse: (response) {
         final payload = response.payload;
         if (payload == null || payload.isEmpty) return;
-        _emitRoute(payload);
+        _emitRoute(_actionRoute(payload, response.actionId));
       },
     );
 
@@ -160,7 +160,7 @@ class HomiNotificationService extends ChangeNotifier {
     if (localLaunch?.didNotificationLaunchApp == true &&
         localPayload != null &&
         localPayload.isNotEmpty) {
-      _pendingRoute = localPayload;
+      _pendingRoute = _actionRoute(localPayload, localLaunch?.notificationResponse?.actionId);
     }
 
     // Reconcile once more after plugin initialisation so channel creation is
@@ -464,7 +464,34 @@ class HomiNotificationService extends ChangeNotifier {
     });
   }
 
+  String _actionRoute(String payload, String? action) =>
+      payload == 'opportunity' ? 'opportunity/${action ?? 'view'}' : payload;
+
+  Future<void> clearOpportunity() async {
+    if (_initialized) await _local.cancel(id: _notificationId('opportunity'));
+  }
+
+  Future<void> showOpportunity({required bool shopping}) async {
+    if (!_initialized || !_preferences.enabled || !_osPermissionGranted) return;
+    await _local.show(
+      id: _notificationId('opportunity'),
+      title: 'Homi reminder',
+      body: 'Something nearby needs attention. Check when safe.',
+      notificationDetails: NotificationDetails(android: AndroidNotificationDetails(
+        _attentionChannel.id, _attentionChannel.name,
+        icon: 'homi_notification', visibility: NotificationVisibility.private,
+        actions: [
+          if (shopping) const AndroidNotificationAction('claim', "I'll get it", showsUserInterface: true),
+          const AndroidNotificationAction('later', 'Later', showsUserInterface: true),
+          const AndroidNotificationAction('today', 'Not today', showsUserInterface: true),
+        ],
+      )),
+      payload: 'opportunity',
+    );
+  }
+
   Future<void> reconcileLocalSchedules({
+    List<DateTime> reminders = const [],
     required List<HouseholdTask> tasks,
     required List<RoutineItem> routines,
     required List<SupplyItem> supplies,
@@ -476,6 +503,16 @@ class HomiNotificationService extends ChangeNotifier {
     final now = DateTime.now();
     final scheduledIds = <int>[];
     final plans = <_LocalNotificationPlan>[];
+    for (final date in reminders.toSet().where((date) => date.isAfter(now))) {
+      plans.add(_LocalNotificationPlan(
+        key: 'calendar:${date.toIso8601String()}',
+        when: date,
+        title: 'Homi reminder',
+        body: 'Open your calendar to see what is due.',
+        route: 'calendar',
+        channel: _taskChannel,
+      ));
+    }
 
     if (_preferences.tasksAndRoutines) {
       for (final task in tasks) {

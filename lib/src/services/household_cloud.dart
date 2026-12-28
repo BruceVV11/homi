@@ -107,27 +107,41 @@ class HouseholdCloud {
     Entry target, [
     Fields args = const {},
   ]) async {
+    await _request(action, target.id, target.revision, args);
+  }
+
+  Future<Fields> access(
+    String action,
+    Section kind,
+    String id, [
+    Fields extra = const {},
+  ]) => _request(action, id, 0, {'kind': kind.name, ...extra});
+
+  Future<Fields> _request(
+    String action,
+    String id,
+    int revision,
+    Fields args,
+  ) async {
     if (!active || !verified || home == null) {
       throw const FormatException(
         'Reconnect to your household, then try again.',
       );
     }
-    final operation = fingerprint([
-      uid,
-      home!.id,
-      action,
-      target.id,
-      target.revision,
-      args,
-    ]);
-    await _actions.call('changeHouseholdTools', {
+    final operation = fingerprint([uid, home!.id, action, id, revision, args]);
+    final expected = home!.id;
+    final result = await _actions.call('changeHouseholdTools', {
       'household': home!.id,
       'action': action,
-      'id': target.id,
-      'revision': target.revision,
+      'id': id,
+      'revision': revision,
       'operation': operation,
       'args': args,
     });
+    if (!verified || !active || home?.id != expected) {
+      throw const FormatException('Household access changed.');
+    }
+    return result;
   }
 
   void dispose() {

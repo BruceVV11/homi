@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <receiver android:name="za.co.theconceptlab.homi.capture.OpportunityReceiver" android:exported="false"/>
         <provider android:name="za.co.theconceptlab.homi.capture.PhotoProvider"
             android:authorities="${applicationId}.capture" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/homi_capture_paths"/>

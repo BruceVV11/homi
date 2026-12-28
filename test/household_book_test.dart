@@ -8,10 +8,102 @@ import 'package:homi/src/services/household_book_store.dart';
 import 'package:homi/src/state/homi_app_controller.dart';
 import 'package:homi/src/state/household_book_controller.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
+  test(
+    'a private completion survives restart, is isolated and settles once',
+    () async {
+      final app = HomiAppController();
+      final book = BookController(app);
+      final db = await BookStore.open(
+        'owner',
+        path: inMemoryDatabasePath,
+        factory: databaseFactoryFfi,
+      );
+      addTearDown(() async {
+        book.dispose();
+        app.dispose();
+        await db.db.close();
+      });
+      await book.connect('owner', storage: db);
+      final receipt = Entry(Section.receipt, 'Shop');
+      final draft = Entry(
+        Section.preference,
+        'Shop',
+        id: 'pending-${receipt.id}',
+        fields: {
+          'action': 'receipt',
+          'operation': receipt.id,
+          'home': 'first',
+          'personal': [receipt.toJson()],
+        },
+      );
+      await book.commit([draft]);
+      final old = book.pending.single;
+      final switching = book.connect(
+        'another',
+        storage: BookStore(db.db, 'account:another'),
+      );
+      expect(book.all, isEmpty);
+      await switching;
+      expect(book.pending, isEmpty);
+      expect(await book.settle(old), isFalse);
+      await book.connect('owner', storage: db);
+      expect(book.get(receipt.id), isNull);
+      final reloaded = book.pending.single;
+      await expectLater(book.retry(reloaded), throwsFormatException);
+      expect(await book.settle(reloaded), isTrue);
+      expect(await book.settle(reloaded), isFalse);
+      expect(book.pending, isEmpty);
+      await book.connect('owner', storage: db);
+      expect(book.of(Section.receipt).single.id, receipt.id);
+      await expectLater(book.commit([draft]), throwsFormatException);
+    },
+  );
+  test(
+    'moving personal legacy stock preserves unmeasured status, icon and scope',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'homi.supplies.items': [
+          const SupplyItem(
+            id: 'a',
+            name: 'Milk',
+            category: 'Fridge',
+            status: SupplyStatus.runningLow,
+            iconKey: 'milk',
+          ).encode(),
+        ],
+      });
+      final app = HomiAppController();
+      await app.load();
+      final book = BookController(app);
+      final store = await BookStore.open(
+        null,
+        path: inMemoryDatabasePath,
+        factory: databaseFactoryFfi,
+      );
+      await book.connect(null, storage: store);
+      final original = app.supplies.single;
+      await book.moveSupply(original, 'Fridge');
+      expect(app.supplies, isEmpty);
+      await book.connect(null, storage: store);
+      final migrated = book.of(Section.stock).single.supply;
+      expect(migrated.quantity, isNull);
+      expect(migrated.iconKey, 'milk');
+      expect(migrated.status, SupplyStatus.runningLow);
+      await app.setLocalOnly(false);
+      await expectLater(
+        book.moveSupply(original, 'Freezer'),
+        throwsFormatException,
+      );
+      book.dispose();
+      app.dispose();
+      await store.db.close();
+    },
+  );
   test('paste, clean export, retail identifier and duplicate detection', () {
     final list = addLines(
       Entry(Section.list, 'Weekly'),

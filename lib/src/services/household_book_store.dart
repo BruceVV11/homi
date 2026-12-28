@@ -75,6 +75,17 @@ class BookStore {
       throw ArgumentError('Missing attachment owner');
     }
     return db.transaction((tx) async {
+      for (final row in changes.where(
+        (r) => r.kind == Section.preference && r.id.startsWith('pending-'),
+      )) {
+        if ((await tx.query(
+          'operations',
+          where: 'owner=? AND id=?',
+          whereArgs: [scope, row.text('operation')],
+        )).isNotEmpty) {
+          throw const FormatException('This change was already processed.');
+        }
+      }
       if (operation != null) {
         if ((await tx.query(
           'operations',
@@ -114,7 +125,7 @@ class BookStore {
               whereArgs: [scope, key],
             );
           }
-          if (row.kind == Section.stock) {
+          if (row.kind == Section.stock || row.kind == Section.responsibility) {
             await tx.delete(
               'records',
               where: "owner=? AND kind='movement' AND id LIKE ?",

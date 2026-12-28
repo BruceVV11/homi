@@ -180,7 +180,7 @@ class SupplyItem {
     final value = quantity!;
     final formatted = value == value.roundToDouble()
         ? value.toInt().toString()
-        : value.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+        : value.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
     return '$formatted ${unit!.displayLabel(value)}';
   }
 

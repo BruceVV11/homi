@@ -71,11 +71,13 @@ class CapturePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHand
     }
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         host = binding
+        OpportunityReceiver.deliver = { ids -> channel.invokeMethod("dwell",ids) }
         binding.addActivityResultListener(this)
         binding.addOnNewIntentListener(this)
         if (binding.activity.intent.action == SHARE) onNewIntent(binding.activity.intent)
     }
     override fun onDetachedFromActivity() {
+        OpportunityReceiver.deliver = null
         host?.removeActivityResultListener(this)
         host?.removeOnNewIntentListener(this)
         host = null
@@ -106,6 +108,12 @@ class CapturePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHand
         val activity = host?.activity ?: return result.success(null)
         try {
             when(call.method) {
+                "fences" -> return OpportunityReceiver.replace(activity,call.arguments as List<*>,result)
+                "canNotify" -> {
+                    val manager = activity.getSystemService(android.app.NotificationManager::class.java)
+                    return result.success(manager.areNotificationsEnabled() &&
+                        manager.currentInterruptionFilter == android.app.NotificationManager.INTERRUPTION_FILTER_ALL)
+                }
                 "listen" -> {
                     val component = ComponentName(activity, ReceiveActivity::class.java)
                     val state = if (call.arguments == true) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED

@@ -8,6 +8,7 @@ import '../../domain/supply_attention.dart';
 import '../../domain/supply_item.dart';
 import '../../theme/homi_theme.dart';
 import '../../widgets/homi_page.dart';
+import '../household/household_tools.dart';
 
 enum QuickAddDestination { task, routine, supply, home }
 
@@ -236,6 +237,7 @@ class TodayPage extends StatelessWidget {
       title: '$greeting!',
       subtitle: '$homeName is ready when you are.',
       children: [
+        const ToolLinks(Destination.overview),
         const _SectionLabel(label: 'What needs attention'),
         const SizedBox(height: 10),
         if (!hasAttention)

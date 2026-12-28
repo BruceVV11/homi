@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../domain/household_book.dart';
 import '../domain/provisions.dart';
+import '../domain/supply_item.dart';
 import '../services/household_book_store.dart';
 import '../services/household_cloud.dart';
 import 'homi_app_controller.dart';
@@ -16,6 +17,9 @@ class BookController extends ChangeNotifier {
   HouseholdCloud? cloud;
   String? uid;
   bool ready = false, failed = false;
+  bool locationEligible = false;
+  Future<void> Function()? requestLocation;
+  Future<void> Function()? clearOpportunity;
   int _session = 0;
   int get session => _session;
   final Map<String, Entry> _private = {};
@@ -28,6 +32,130 @@ class BookController extends ChangeNotifier {
       _private[id] ?? cloud?.entries.where((e) => e.id == id).firstOrNull;
   Iterable<Entry> of(Section kind) => all.where((e) => e.kind == kind);
   bool get online => cloud?.active == true;
+  Iterable<Entry> get pending => _private.values.where(
+    (e) => e.kind == Section.preference && e.id.startsWith('pending-'),
+  );
+
+  // A shared delivery or cooking action also has a private result. Persist
+  // that intent before the RPC so a lost response cannot strand the receipt
+  // or cause a fresh deduction. Retries require an explicit user action.
+  Future<bool> finishTogether(
+    String action,
+    Entry target,
+    Fields args,
+    List<Entry> personal,
+    String operation,
+  ) async {
+    final service = cloud;
+    final home = service?.home?.id;
+    if (!online || home == null || !['consume', 'receipt'].contains(action)) {
+      throw const FormatException('Reconnect to your household.');
+    }
+    final key = 'pending-$operation';
+    if (get(key) != null) {
+      throw const FormatException('Review the pending change in Supplies.');
+    }
+    final draft = Entry(
+      Section.preference,
+      personal.first.title,
+      id: key,
+      fields: {
+        'action': action,
+        'operation': operation,
+        'home': home,
+        'target': target.id,
+        'revision': target.revision,
+        'args': args,
+        'personal': personal.map((e) => e.toJson()).toList(),
+      },
+    );
+    if (!await commit([draft]) || service != cloud) return false;
+    return retry(get(key)!);
+  }
+
+  Future<bool> retry(Entry draft) async {
+    final service = cloud;
+    final action = draft.text('action');
+    if (!online ||
+        service == null ||
+        service.home?.id != draft.text('home') ||
+        !pending.contains(draft) ||
+        !['consume', 'receipt'].contains(action)) {
+      throw const FormatException('Reconnect to the original household.');
+    }
+    final target = Entry(
+      action == 'receipt' ? Section.list : Section.meal,
+      draft.title,
+      id: draft.text('target'),
+      revision: draft.number('revision'),
+    );
+    await service.send(action, target, Fields.from(draft.fields['args']));
+    if (service != cloud || service.home?.id != draft.text('home')) {
+      return false;
+    }
+    return settle(draft);
+  }
+
+  @visibleForTesting
+  Future<bool> settle(Entry draft) async {
+    if (!pending.contains(draft)) return false;
+    return commit(
+      draft.rows('personal').map(Entry.fromJson),
+      operation: draft.text('operation'),
+      remove: [draft],
+    );
+  }
+
+  Future<void> moveSupply(SupplyItem original, String area) async {
+    if (!app.canMovePersonalSupplies || uid != null || area.trim().isEmpty) {
+      throw const FormatException('Only personal device records may be moved.');
+    }
+    final id = 'legacy-${fingerprint(original.id)}';
+    final source = fingerprint(original.toJson());
+    final existing = get(id);
+    if (existing != null && existing.text('original') != source) {
+      throw const FormatException('The original changed. Check both records.');
+    }
+    final quantity = original.quantity;
+    if (quantity != null &&
+        (quantity > 999999.999 ||
+            (quantity * 1000 - (quantity * 1000).round()).abs() > .000001)) {
+      throw const FormatException(
+        'This amount needs more precision. Keep it in Supplies.',
+      );
+    }
+    final expiry = original.expiryDate == null
+        ? ''
+        : dayKey(original.expiryDate!);
+    final next = Entry(
+      Section.stock,
+      original.name,
+      id: id,
+      fields: {
+        ...original.toJson(),
+        'area': area.trim(),
+        'expiryDate': expiry,
+        'original': source,
+        if (quantity != null) 'milli': (quantity * 1000).round(),
+      },
+    );
+    if (existing == null) {
+      final key = lotKey(stockLine(next), area, expiry);
+      if (of(Section.stock).any(
+        (e) =>
+            lotKey(stockLine(e), e.text('area'), e.text('expiryDate')) == key,
+      )) {
+        throw const FormatException(
+          'Check this batch in Storage before moving it.',
+        );
+      }
+      await commit([next]);
+    }
+    if (get(id)?.text('original') == source) {
+      await app.finishSupplyMove(original);
+    }
+  }
+
   String person(String id) => id.isEmpty
       ? 'Unassigned'
       : id == uid
@@ -41,6 +169,7 @@ class BookController extends ChangeNotifier {
   }) async {
     final session = ++_session;
     uid = user;
+    locationEligible = user != null && verified;
     cloud?.dispose();
     cloud = null;
     store = null;
@@ -65,10 +194,13 @@ class BookController extends ChangeNotifier {
   }
 
   Future<void> erase() async {
-    final before = uid;
+    final session = _session;
+    final verified = locationEligible;
     final db = store ?? await BookStore.open(uid);
     await db.eraseDevice();
-    if (uid == before) await connect(before, storage: db);
+    if (session == _session) {
+      await connect(uid, storage: db, verified: verified);
+    }
   }
 
   Future<bool> commit(
@@ -182,6 +314,40 @@ class BookController extends ChangeNotifier {
     };
     await save(
       withLines(list, list.lines.map((l) => l.id == line.id ? updated : l)),
+    );
+  }
+
+  Future<void> cookShared(Entry meal, Map<String, int> amounts) async {
+    final service = cloud;
+    if (!online || service == null || meal.flag('done')) {
+      throw const FormatException('Review the latest stock.');
+    }
+    final lots = <Fields>[];
+    for (final amount in amounts.entries) {
+      final item = get(amount.key);
+      if (item == null ||
+          !item.shared ||
+          amount.value < 0 ||
+          amount.value > stockAmount(item)) {
+        throw const FormatException('Review the household amounts.');
+      }
+      if (amount.value > 0) {
+        lots.add({
+          'id': item.id,
+          'revision': item.revision,
+          'amount': amount.value,
+        });
+      }
+    }
+    final record = Entry(Section.meal, meal.title, id: meal.id);
+    await finishTogether(
+      'consume',
+      record,
+      {'lots': lots},
+      [
+        meal.change({'done': true, 'used': amounts}),
+      ],
+      'cook-${meal.id}',
     );
   }
 

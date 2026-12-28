@@ -101,7 +101,9 @@ Future<bool> showHomiConfirmSheet(
               ],
             ),
             const SizedBox(height: 12),
-            Text(message, style: Theme.of(context).textTheme.bodyLarge),
+            Flexible(child: SingleChildScrollView(
+              child: Text(message, style: Theme.of(context).textTheme.bodyLarge),
+            )),
             const SizedBox(height: 20),
             Row(
               children: [

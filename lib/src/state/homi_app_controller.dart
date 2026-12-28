@@ -28,6 +28,7 @@ class HomiAppController extends ChangeNotifier {
   final Uuid _uuid = const Uuid();
   SharedPreferences? _prefs;
   HouseholdDataMutationSink? _householdDataSink;
+  Future<void> Function()? eraseHouseholdTools;
 
   bool isReady = false;
   bool onboardingComplete = false;
@@ -142,6 +143,7 @@ class HomiAppController extends ChangeNotifier {
 
   Future<void> addTask({
     required String title,
+    String? taskId,
     required String createdByName,
     String? createdByUid,
     String? notes,
@@ -154,7 +156,7 @@ class HomiAppController extends ChangeNotifier {
     tasks = <HouseholdTask>[
       ...tasks,
       HouseholdTask(
-        id: _uuid.v4(),
+        id: taskId ?? _uuid.v4(),
         title: trimmed,
         notes: _cleanOptional(notes),
         assigneeName: _cleanOptional(assigneeName),
@@ -393,6 +395,23 @@ class HomiAppController extends ChangeNotifier {
         itemId: id,
       ),
     );
+    notifyListeners();
+  }
+
+  bool get canMovePersonalSupplies =>
+      localOnly && _householdDataSink == null &&
+      _prefs != null && !_prefs!.containsKey('homi.householdSync.lastHouseholdId');
+
+  // Called only after the exact original is durable in the transactional store.
+  // Never queue a household deletion or discard a more recent correction.
+  Future<void> finishSupplyMove(SupplyItem original) async {
+    if (!canMovePersonalSupplies || !supplies.contains(original)) {
+      throw const FormatException('The source changed. Check both records.');
+    }
+    final kept = supplies.where((s) => s.id != original.id).toList();
+    final ok = await _prefs!.setStringList(_suppliesKey, kept.map((s) => s.encode()).toList());
+    if (!ok) throw const FormatException('Storage is saved. Retry the move to finish.');
+    supplies = kept;
     notifyListeners();
   }
 
@@ -670,6 +689,7 @@ class HomiAppController extends ChangeNotifier {
   /// user does not accidentally delete their cloud account by clearing local
   /// household data.
   Future<void> eraseLocalHouseholdData() async {
+    await eraseHouseholdTools?.call();
     quickItems = <String>[];
     tasks = <HouseholdTask>[];
     routines = <RoutineItem>[];
